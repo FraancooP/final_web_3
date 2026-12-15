@@ -5,11 +5,18 @@
       <div class="circle circle-2"></div>
       <div class="circle circle-3"></div>
     </div>
-    
+
     <div class="login-card">
+      <BotonTema />
       <div class="login-header">
         <div class="icon-container">
-          <svg class="fuel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg
+            class="fuel-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
             <path d="M3 22v-7c0-1.1.9-2 2-2h7a2 2 0 0 1 2 2v7"></path>
             <path d="M6 8V4c0-1.1.9-2 2-2h3c1.1 0 2 .9 2 2v4"></path>
             <line x1="6" y1="8" x2="13" y2="8"></line>
@@ -42,7 +49,11 @@
             placeholder="admin"
             class="form-input"
           />
-          <a href="#" class="forgot-password" @click.prevent="handleForgotPassword">
+          <a
+            href="#"
+            class="forgot-password"
+            @click.prevent="handleForgotPassword"
+          >
             ¿Olvidaste tu contraseña?
           </a>
         </div>
@@ -52,8 +63,14 @@
         </div>
 
         <button type="submit" class="submit-btn" :disabled="loading">
-          <span>{{ loading ? 'Iniciando...' : 'Iniciar Sesión' }}</span>
-          <svg class="arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <span>{{ loading ? "Iniciando..." : "Iniciar Sesión" }}</span>
+          <svg
+            class="arrow-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
             <path d="M5 12h14M12 5l7 7-7 7"></path>
           </svg>
         </button>
@@ -63,55 +80,40 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
-import { useRouter } from 'vue-router';
-import authService from '@/services/authService';
+import { ref } from "vue";
+import { useRouter } from "vue-router";
+import authService from "@/services/authService";
 
 const router = useRouter();
-const username = ref('');
-const password = ref('');
-const error = ref('');
+const username = ref("");
+const password = ref("");
+const error = ref("");
 const loading = ref(false);
 
 const handleSubmit = async () => {
-  error.value = '';
+  error.value = "";
 
   if (!username.value || !password.value) {
-    error.value = 'Por favor ingresa usuario y contraseña';
+    error.value = "Por favor ingresá usuario y contraseña";
+
     return;
   }
 
   loading.value = true;
 
   try {
-    console.log('🔐 Intentando login con:', { username: username.value, url: 'http://localhost:8081/api/v1/auth/login' });
     await authService.login(username.value, password.value);
-    console.log('✅ Login exitoso! Redirigiendo al dashboard...');
-    // Redirigir al dashboard después del login exitoso
-    router.push({ path: '/dashboard' });
-  } catch (err) {
-    console.error('❌ Error al iniciar sesión:', err);
-    console.error('Error completo:', { 
-      response: err.response, 
-      request: err.request, 
-      message: err.message,
-      config: err.config 
+
+    await router.push({
+      name: "Ordenes",
     });
-    
-    if (err.response) {
-      // El servidor respondió con un error
-      if (err.response.status === 401) {
-        error.value = 'Usuario o contraseña incorrectos. Intenta con: admin / admin';
-      } else {
-        error.value = `Error del servidor (${err.response.status}): ${err.response.data || err.message}`;
-      }
-    } else if (err.request) {
-      // La petición se hizo pero no hubo respuesta
-      error.value = 'No se puede conectar con el servidor. ¿Está el backend corriendo en http://localhost:8081?';
-      console.error('La petición fue enviada pero no hubo respuesta. Verifica CORS o que el backend esté corriendo.');
+  } catch (e) {
+    if (e.message === "Acceso exclusivo para cuentas internas") {
+      error.value = e.message;
+    } else if (e.response?.status === 401) {
+      error.value = "Usuario o contraseña incorrectos";
     } else {
-      // Error al configurar la petición
-      error.value = 'Error al enviar la petición: ' + err.message;
+      error.value = "No se pudo iniciar sesión.";
     }
   } finally {
     loading.value = false;
@@ -119,7 +121,7 @@ const handleSubmit = async () => {
 };
 
 const handleForgotPassword = () => {
-  alert('Funcionalidad de recuperar contraseña - Próximamente');
+  alert("Funcionalidad de recuperar contraseña - Próximamente");
 };
 </script>
 
@@ -179,7 +181,8 @@ const handleForgotPassword = () => {
 }
 
 @keyframes float {
-  0%, 100% {
+  0%,
+  100% {
     transform: translate(0, 0) scale(1);
   }
   33% {
@@ -197,8 +200,9 @@ const handleForgotPassword = () => {
   padding: 3rem;
   width: 100%;
   max-width: 480px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3),
-              0 0 0 1px rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.3),
+    0 0 0 1px rgba(255, 255, 255, 0.1);
   position: relative;
   z-index: 10;
   animation: slideIn 0.6s ease-out;
@@ -234,7 +238,8 @@ const handleForgotPassword = () => {
 }
 
 @keyframes pulse {
-  0%, 100% {
+  0%,
+  100% {
     box-shadow: 0 8px 20px rgba(59, 130, 246, 0.3);
   }
   50% {
@@ -325,9 +330,16 @@ const handleForgotPassword = () => {
 }
 
 @keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-10px); }
-  75% { transform: translateX(10px); }
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-10px);
+  }
+  75% {
+    transform: translateX(10px);
+  }
 }
 
 .submit-btn {
@@ -368,7 +380,11 @@ const handleForgotPassword = () => {
 }
 
 .demo-credentials {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(249, 115, 22, 0.1) 100%);
+  background: linear-gradient(
+    135deg,
+    rgba(59, 130, 246, 0.1) 0%,
+    rgba(249, 115, 22, 0.1) 100%
+  );
   padding: 1.25rem;
   border-radius: 12px;
   border: 1px solid rgba(59, 130, 246, 0.2);
@@ -388,7 +404,7 @@ const handleForgotPassword = () => {
 }
 
 .demo-value {
-  font-family: 'Courier New', monospace;
+  font-family: "Courier New", monospace;
   font-weight: 600;
   color: #f97316;
   background: rgba(249, 115, 22, 0.1);
@@ -402,16 +418,16 @@ const handleForgotPassword = () => {
     padding: 2rem;
     max-width: 100%;
   }
-  
+
   .title {
     font-size: 2rem;
   }
-  
+
   .icon-container {
     width: 70px;
     height: 70px;
   }
-  
+
   .fuel-icon {
     width: 35px;
     height: 35px;

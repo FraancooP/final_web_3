@@ -23,10 +23,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-
-
 @Entity
-@Table(name="ordenes")
+@Table(name = "ordenes")
 @Inheritance(strategy = InheritanceType.JOINED)
 @Getter
 @Setter
@@ -34,12 +32,11 @@ import lombok.Setter;
 @AllArgsConstructor
 public class Orden {
 
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    
-    @Column(name = "numero_orden", unique=true, nullable = false)
+
+    @Column(name = "numero_orden", unique = true, nullable = false)
     private Integer numeroOrden;
 
     @Column(name = "tara_camion")
@@ -52,18 +49,14 @@ public class Orden {
     @Column(name = "estado", nullable = false)
     private EstadoOrden estado = EstadoOrden.PENDIENTE_PESAJE_INICIAL;
 
-    //Recordemos que el atributo fetch define como se carga la relacion
-    //EAGER: carga inmediata, LAZY: carga diferida
-    //En este caso usamos LAZY para evitar cargar toda la informacion relacionada
-    //cuando no es necesario
+    // Recordemos que el atributo fetch define como se carga la relacion
+    // EAGER: carga inmediata, LAZY: carga diferida
+    // En este caso usamos LAZY para evitar cargar toda la informacion relacionada
+    // cuando no es necesario
 
-
-
-
-    @OneToMany(
-        mappedBy = "orden",           // Nombre del campo en DetalleOrden    
-       orphanRemoval = true,          // Si quitas un detalle de la lista, se elimina de BD
-        fetch = FetchType.LAZY         // No carga detalles automáticamente
+    @OneToMany(mappedBy = "orden", // Nombre del campo en DetalleOrden
+            orphanRemoval = true, // Si quitas un detalle de la lista, se elimina de BD
+            fetch = FetchType.LAZY // No carga detalles automáticamente
     )
     private List<DetalleOrden> detalles = new ArrayList<>();
 
@@ -83,35 +76,32 @@ public class Orden {
     @JoinColumn(name = "producto_id", nullable = false)
     private Producto producto;
 
-
-
-
-    //Preset
+    // Preset
     @Column(name = "preset_kg", nullable = true)
     private Integer presetKg;
 
-    //Fechas de los distintos eventos de la orden
+    // Fechas de los distintos eventos de la orden
     @Column(name = "fecha_recepcion_inicial", nullable = true)
     private LocalDateTime fechaRecepcionInicial;
 
-    @Column(name = "fecha_pesaje_inicial", nullable = true)  // nullable - se setea en Punto 2
+    @Column(name = "fecha_carga_prevista")
+    private LocalDateTime fechaCargaPrevista;
+    // Fecha en que CLI3 validó correctamente
+    // la orden y su contraseña de activación.
+
+    @Column(name = "fecha_activacion")
+    private LocalDateTime fechaActivacion;
+    @Column(name = "fecha_pesaje_inicial", nullable = true) // nullable - se setea en Punto 2
     private LocalDateTime fechaPesajeInicial;
 
-    @Column(name = "fecha_inicio_carga", nullable = true)  // nullable - se setea en Punto 3
+    @Column(name = "fecha_inicio_carga", nullable = true) // nullable - se setea en Punto 3
     private LocalDateTime fechaInicioCarga;
 
-    @Column(name = "fecha_fin_carga", nullable = true)  // nullable - se setea en Punto 4
+    @Column(name = "fecha_fin_carga", nullable = true) // nullable - se setea en Punto 4
     private LocalDateTime fechaFinCarga;
 
-    @Column(name = "fecha_pesaje_final", nullable = true)  // nullable - se setea en Punto 5
+    @Column(name = "fecha_pesaje_final", nullable = true) // nullable - se setea en Punto 5
     private LocalDateTime fechaPesajeFinal;
-
-
-
-
-
-
-
 
     // Últimos valores de carga (estado en tiempo real)
     @Column(name = "ultima_masa_acomulada", nullable = true)
@@ -129,9 +119,8 @@ public class Orden {
     @Column(name = "ultima_actualizacion", nullable = true)
     private LocalDateTime ultimaActualizacion;
 
-
-    //Codigo externo y contraseña de activacion
-    @Column(name = "codigo_externo", length = 50, unique=true, nullable = true)
+    // Codigo externo y contraseña de activacion
+    @Column(name = "codigo_externo", length = 50, unique = true, nullable = true)
     private String codigoExterno;
 
     @Column(name = "contra_activacion", nullable = true)

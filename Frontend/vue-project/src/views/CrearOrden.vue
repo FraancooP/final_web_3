@@ -1,244 +1,616 @@
-<template>
-  <div class="p-6">
-    <!-- Botón volver -->
-    <button 
-      @click="volver"
-      class="mb-6 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-    >
-      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <line x1="19" y1="12" x2="5" y2="12"></line>
-        <polyline points="12 19 5 12 12 5"></polyline>
-      </svg>
-      <span>Volver a Órdenes</span>
-    </button>
-
-    <!-- Header -->
-    <div class="mb-6">
-      <h2 class="text-2xl font-bold text-gray-900 mb-2">Crear Nueva Orden</h2>
-      <p class="text-gray-600 text-sm">Complete el formulario para crear una orden de carga</p>
-    </div>
-
-    <!-- Formulario -->
-    <div class="bg-white rounded-lg shadow p-6 max-w-2xl">
-      <form @submit.prevent="crearOrden" class="space-y-6">
-        <!-- Camión -->
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">
-            Camión
-            <span class="text-red-500">*</span>
-          </label>
-          <select
-            v-model="formData.camionId"
-            required
-            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          >
-            <option value="">Seleccionar camión</option>
-            <option v-for="camion in camionesDisponibles" :key="camion.id" :value="camion.id">
-              {{ camion.patente }} - {{ camion.marca }} {{ camion.modelo }}
-            </option>
-          </select>
-        </div>
-
-        <!-- Chofer -->
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">
-            Chofer
-            <span class="text-red-500">*</span>
-          </label>
-          <select
-            v-model="formData.choferId"
-            required
-            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          >
-            <option value="">Seleccionar chofer</option>
-            <option v-for="chofer in choferesDisponibles" :key="chofer.id" :value="chofer.id">
-              {{ chofer.nombre }} - {{ chofer.documento }}
-            </option>
-          </select>
-        </div>
-
-        <!-- Cisterna -->
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">
-            Cisterna
-            <span class="text-red-500">*</span>
-          </label>
-          <select
-            v-model="formData.cisternaId"
-            required
-            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          >
-            <option value="">Seleccionar cisterna</option>
-            <option v-for="cisterna in cisternasDisponibles" :key="cisterna.id" :value="cisterna.id">
-              {{ cisterna.codigo }} - Capacidad: {{ formatNumber(cisterna.capacidad) }} L
-            </option>
-          </select>
-        </div>
-
-        <!-- Producto -->
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">
-            Producto
-            <span class="text-red-500">*</span>
-          </label>
-          <select
-            v-model="formData.productoId"
-            required
-            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          >
-            <option value="">Seleccionar producto</option>
-            <option v-for="producto in productos" :key="producto.id" :value="producto.id">
-              {{ producto.nombre }} - {{ producto.codigo }}
-            </option>
-          </select>
-        </div>
-
-        <!-- Preset -->
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">
-            Preset (Litros)
-            <span class="text-red-500">*</span>
-          </label>
-          <input
-            v-model.number="formData.preset"
-            type="number"
-            required
-            min="1"
-            step="0.01"
-            placeholder="Ejemplo: 30000"
-            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-        </div>
-
-        <!-- Temperatura Crítica -->
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">
-            Temperatura Crítica (°C)
-            <span class="text-gray-500 text-xs font-normal">(Opcional - Para alarmas)</span>
-          </label>
-          <input
-            v-model.number="formData.temperaturaCritica"
-            type="number"
-            step="0.1"
-            placeholder="Ejemplo: 25.0"
-            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-          <p class="mt-1 text-xs text-gray-500">
-            Se generará una alarma si la temperatura supera este valor
-          </p>
-        </div>
-
-        <!-- Error message -->
-        <div v-if="error" class="bg-red-50 border border-red-200 rounded-lg p-4">
-          <p class="text-red-800 text-sm">{{ error }}</p>
-        </div>
-
-        <!-- Botones -->
-        <div class="flex gap-3 pt-4">
-          <button
-            type="submit"
-            :disabled="enviando"
-            class="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium"
-          >
-            <span v-if="!enviando">Crear Orden</span>
-            <span v-else class="flex items-center justify-center gap-2">
-              <svg class="animate-spin h-4 w-4" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              Creando...
-            </span>
-          </button>
-          <button
-            type="button"
-            @click="volver"
-            :disabled="enviando"
-            class="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 disabled:bg-gray-100 disabled:cursor-not-allowed transition-colors font-medium"
-          >
-            Cancelar
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-</template>
-
 <script setup>
-import { ref, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, inject, onMounted, reactive, ref } from "vue";
+
+import { useRouter } from "vue-router";
+
+import { ClipboardList } from "lucide-vue-next";
+
+import { toast } from "vue-sonner";
+
+import { listarCamiones } from "@/services/camionService";
+import { listarCisternas } from "@/services/cisternaService";
+import { listarChoferes } from "@/services/choferService";
+
+import productoService from "@/services/productoService";
+import ordenService from "@/services/ordenService";
+
+// ========================================
+// NAVEGACIÓN Y ALARMAS
+// ========================================
 
 const router = useRouter();
 
-const camionesDisponibles = ref([]);
-const choferesDisponibles = ref([]);
-const cisternasDisponibles = ref([]);
+const ubicarPanelAlarmas = inject("ubicarPanelAlarmas");
+
+// ========================================
+// DATOS DEL BACKEND
+// ========================================
+
+const camiones = ref([]);
+const choferes = ref([]);
 const productos = ref([]);
+const cisternas = ref([]);
 
-const formData = ref({
-  camionId: '',
-  choferId: '',
-  cisternaId: '',
-  productoId: '',
-  preset: '',
-  temperaturaCritica: ''
-});
-
+// ========================================
+// ESTADOS DE LA PANTALLA
+// ========================================
+const cargando = ref(true);
 const enviando = ref(false);
-const error = ref('');
+const creada = ref(false);
 
-onMounted(async () => {
-  try {
-    // TODO: Reemplazar con llamadas al backend
-    // const [camionesRes, choferesRes, cisternasRes, productosRes] = await Promise.all([
-    //   camionService.getCamionesDisponibles(),
-    //   choferService.getChoferesDisponibles(),
-    //   cisternaService.getCisternasDisponibles(),
-    //   productoService.getProductos()
-    // ]);
-    // camionesDisponibles.value = camionesRes.data;
-    // choferesDisponibles.value = choferesRes.data;
-    // cisternasDisponibles.value = cisternasRes.data;
-    // productos.value = productosRes.data;
-    
-    // Datos temporales vacíos
-    camionesDisponibles.value = [];
-    choferesDisponibles.value = [];
-    cisternasDisponibles.value = [];
-    productos.value = [];
-  } catch (err) {
-    console.error('Error al cargar datos:', err);
-    error.value = 'Error al cargar los datos necesarios para crear la orden';
-  }
+const errorLista = ref("");
+const errorAlta = ref("");
+
+// ========================================
+// FORMULARIO
+// ========================================
+
+const pedido = reactive({
+  numero: "",
+  turno: "",
+  preset: "",
+  codigoCliente: "",
+  razonSocial: "",
+  contacto: "",
+  camion: null,
+  chofer: null,
+  producto: null,
 });
 
-const crearOrden = async () => {
-  error.value = '';
+// ========================================
+// CISTERNAS DEL CAMIÓN SELECCIONADO
+// ========================================
+
+const cisternasCamion = computed(() => {
+  if (!pedido.camion) {
+    return [];
+  }
+
+  return cisternas.value.filter(
+    (cisterna) => cisterna.patente === pedido.camion.patente,
+  );
+});
+
+const litros = new Intl.NumberFormat("es-AR");
+// ========================================
+// DENSIDAD Y VOLUMEN ESTIMADO
+// ========================================
+
+const formatoDensidad = new Intl.NumberFormat("es-AR", {
+  maximumSignificantDigits: 10,
+});
+
+const volumenEstimado = computed(() => {
+  const kg = Number(pedido.preset);
+
+  const densidad = Number(pedido.producto?.densidadReferenciaKgL);
+
+  if (!(kg > 0 && densidad > 0)) {
+    return null;
+  }
+
+  const volumen = kg / densidad;
+
+  return Number.isFinite(volumen) ? volumen : null;
+});
+
+// ========================================
+// CARGAR INFORMACIÓN DESDE EL BACKEND
+// ========================================
+
+async function cargar() {
+  cargando.value = true;
+  errorLista.value = "";
+
+  try {
+    const [vehiculos, conductores, respuesta, tanques] = await Promise.all([
+      listarCamiones(),
+      listarChoferes(),
+      productoService.getProductos(),
+      listarCisternas(),
+    ]);
+
+    camiones.value = vehiculos;
+    choferes.value = conductores;
+    productos.value = respuesta.data;
+    cisternas.value = tanques;
+  } catch {
+    errorLista.value = "No se pudieron cargar los datos del formulario.";
+  } finally {
+    cargando.value = false;
+  }
+}
+
+// ========================================
+// IDENTIFICADORES DE INTEGRACIÓN CLI1
+// ========================================
+
+function codigoCli1(entidad) {
+  if (entidad.idCli1) {
+    return String(entidad.idCli1).trim();
+  }
+
+  return String(entidad.codigoExterno ?? "")
+    .trim()
+    .replace(/^CLI1-/, "");
+}
+
+// ========================================
+// CREAR ORDEN
+// ========================================
+
+async function guardar() {
+  if (enviando.value || creada.value) {
+    return;
+  }
+
+  const { camion, chofer, producto } = pedido;
+
+  if (!camion || !chofer || !producto) {
+    return;
+  }
+
+  // Validar cliente
+
+  if (!pedido.codigoCliente || !pedido.razonSocial) {
+    errorAlta.value = "Completá el código y la razón social del cliente.";
+
+    return;
+  }
+
+  // Validar códigos externos
+
+  if (![camion, chofer, producto].every(codigoCli1)) {
+    errorAlta.value = "Falta el código externo del camión, chofer o producto.";
+
+    return;
+  }
+
+  // El deserializador CLI1 utiliza el documento
+
+  if (!String(chofer.documento ?? "").trim()) {
+    errorAlta.value = "CLI1 requiere un chofer con documento.";
+
+    return;
+  }
+
+  errorAlta.value = "";
   enviando.value = true;
 
   try {
-    // TODO: Reemplazar con llamada al backend
-    // await ordenService.crearOrden(formData.value);
-    
-    console.log('Creando orden con datos:', formData.value);
-    
-    // Simular creación
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    // Redirigir a la lista de órdenes
-    router.push({ name: 'Ordenes' });
-  } catch (err) {
-    console.error('Error al crear orden:', err);
-    error.value = 'Error al crear la orden. Por favor, intenta nuevamente.';
+    // Construir el JSON esperado por CLI1
+
+    await ordenService.crearOrden({
+      numero: String(pedido.numero),
+
+      presetKg: pedido.preset,
+
+      fechaCargaPrevista: pedido.turno,
+
+      cliente: {
+        id: pedido.codigoCliente,
+        razonSocial: pedido.razonSocial,
+        contacto: pedido.contacto,
+      },
+
+      camion: {
+        id: codigoCli1(camion),
+        patente: camion.patente,
+        descripcion: camion.descripcion,
+      },
+
+      chofer: {
+        id: codigoCli1(chofer),
+        nombre: chofer.nombre,
+        apellido: chofer.apellido,
+        documento: chofer.documento,
+      },
+
+      producto: {
+        id: codigoCli1(producto),
+        nombre: producto.nombre,
+        descripcion: producto.descripcion,
+      },
+    });
+
+    creada.value = true;
+  } catch (error) {
+    const estado = error.response?.status;
+
+    const mensaje = String(
+      error.response?.data?.mensaje ?? error.response?.data ?? "",
+    );
+
+    if (estado === 409 || /ya existe la orden/i.test(mensaje)) {
+      errorAlta.value =
+        "Conflicto al guardar. Revisá el número de orden y los códigos externos.";
+    } else if (estado === 403) {
+      errorAlta.value = "Tu cuenta no tiene permiso para crear órdenes.";
+    } else {
+      errorAlta.value =
+        "No se pudo confirmar el alta. Revisá el listado antes de reintentar.";
+    }
+
+    return;
   } finally {
     enviando.value = false;
   }
-};
 
-const volver = () => {
-  router.push({ name: 'Ordenes' });
-};
+  toast.success("Orden " + pedido.numero + " creada");
 
-const formatNumber = (num) => {
-  return new Intl.NumberFormat('es-ES').format(num);
-};
+  await router.push({
+    name: "Ordenes",
+  });
+}
+
+// ========================================
+// INICIALIZACIÓN
+// ========================================
+
+onMounted(cargar);
 </script>
+
+<template>
+  <main class="flota pagina-orden">
+    <!-- PANEL GLOBAL DE ALARMAS -->
+
+    <div :ref="ubicarPanelAlarmas"></div>
+
+    <!-- ==================================
+         ENCABEZADO
+    =================================== -->
+
+    <header class="flota-encabezado">
+      <div class="flota-titulo">
+        <span class="flota-logo">
+          <ClipboardList :size="25" aria-hidden="true" />
+        </span>
+
+        <h2>Crear orden de carga</h2>
+      </div>
+
+      <RouterLink :to="{ name: 'Ordenes' }"> Volver a órdenes </RouterLink>
+    </header>
+
+    <!-- ==================================
+         ESTADO DE CARGA
+    =================================== -->
+
+    <p v-if="cargando" class="flota-panel" role="status">Cargando datos…</p>
+
+    <div v-else-if="errorLista" class="flota-panel" role="alert">
+      {{ errorLista }}
+
+      <div>
+        <button type="button" @click="cargar">Reintentar</button>
+      </div>
+    </div>
+
+    <!-- ==================================
+         FORMULARIO PRINCIPAL
+    =================================== -->
+
+    <form v-else class="flota-panel" @submit.prevent="guardar">
+      <fieldset :disabled="enviando || creada">
+        <!-- DATOS DE LA ORDEN -->
+
+        <h3>Pedido</h3>
+
+        <div class="flota-campos">
+          <label>
+            Número de orden
+
+            <input
+              v-model.number="pedido.numero"
+              type="number"
+              min="1"
+              max="2147483647"
+              step="1"
+              required
+            />
+          </label>
+
+          <label>
+            Turno de carga
+
+            <input v-model="pedido.turno" type="datetime-local" required />
+          </label>
+
+          <label>
+            Preset (kg)
+
+            <input
+              v-model.number="pedido.preset"
+              type="number"
+              min="1"
+              max="2147483647"
+              step="1"
+              required
+            />
+          </label>
+        </div>
+
+        <!-- ==================================
+             DATOS DEL CLIENTE
+        =================================== -->
+
+        <h3>Cliente</h3>
+
+        <div class="flota-campos">
+          <label>
+            Código del cliente en CLI1
+
+            <input
+              v-model.trim="pedido.codigoCliente"
+              maxlength="45"
+              placeholder="Ej. C001"
+              required
+            />
+          </label>
+
+          <label>
+            Razón social
+
+            <input v-model.trim="pedido.razonSocial" maxlength="50" required />
+          </label>
+
+          <label>
+            Contacto (opcional)
+
+            <input v-model.trim="pedido.contacto" maxlength="100" />
+          </label>
+        </div>
+
+        <!-- ==================================
+             TRANSPORTE Y PRODUCTO
+        =================================== -->
+
+        <h3>Transporte y producto</h3>
+
+        <div class="flota-campos">
+          <!-- CAMIÓN -->
+
+          <label>
+            Camión
+
+            <select v-model="pedido.camion" required>
+              <option disabled :value="null">Elegí un camión</option>
+
+              <option
+                v-for="camion in camiones"
+                :key="camion.id"
+                :value="camion"
+              >
+                {{ camion.patente }}
+              </option>
+            </select>
+          </label>
+
+          <!-- CHOFER -->
+
+          <label>
+            Chofer
+
+            <select v-model="pedido.chofer" required>
+              <option disabled :value="null">Elegí un chofer</option>
+
+              <option
+                v-for="chofer in choferes"
+                :key="chofer.id"
+                :value="chofer"
+              >
+                {{ chofer.nombre }}
+                {{ chofer.apellido }}
+                · {{ chofer.documento }}
+              </option>
+            </select>
+          </label>
+
+          <!-- PRODUCTO -->
+
+          <label>
+            Producto
+
+            <select v-model="pedido.producto" required>
+              <option disabled :value="null">Elegí un producto</option>
+
+              <option
+                v-for="producto in productos"
+                :key="producto.id"
+                :value="producto"
+              >
+                {{ producto.nombre }}
+              </option>
+            </select>
+          </label>
+        </div>
+
+        <!-- ==================================
+             DATOS FALTANTES
+        =================================== -->
+
+        <p v-if="!camiones.length">
+          Para cargar un camión, entrá en
+
+          <RouterLink :to="{ name: 'Camiones' }"> Camiones </RouterLink>.
+        </p>
+
+        <p v-if="!choferes.length">
+          Para cargar un chofer, entrá en
+
+          <RouterLink :to="{ name: 'Choferes' }"> Choferes </RouterLink>.
+        </p>
+
+        <p v-if="!productos.length">
+          Para cargar un producto, entrá en
+
+          <RouterLink :to="{ name: 'Productos' }"> Productos </RouterLink>.
+        </p>
+
+        <!-- ==================================
+             TARJETAS DINÁMICAS
+        =================================== -->
+
+        <div v-if="pedido.camion || pedido.producto" class="flota-resumen">
+          <!-- CISTERNAS -->
+
+          <div v-if="pedido.camion" class="flota-tarjeta">
+            <strong> Cisternas de {{ pedido.camion.patente }} </strong>
+
+            <ul v-if="cisternasCamion.length">
+              <li v-for="cisterna in cisternasCamion" :key="cisterna.id">
+                {{ cisterna.codigoExterno }}
+
+                ·
+
+                {{
+                  cisterna.capacidad == null
+                    ? "Sin capacidad"
+                    : litros.format(cisterna.capacidad) + " L"
+                }}
+              </li>
+            </ul>
+
+            <p v-else>Sin cisternas registradas.</p>
+          </div>
+
+          <!-- TEMPERATURA -->
+
+          <div v-if="pedido.producto" class="flota-tarjeta">
+            <strong>
+              {{ pedido.producto.nombre }}
+            </strong>
+
+            <p>Umbral de temperatura</p>
+
+            <p>
+              {{
+                pedido.producto.umbralTemperatura == null
+                  ? "Sin configurar"
+                  : pedido.producto.umbralTemperatura + " °C"
+              }}
+            </p>
+
+            <!-- DENSIDAD DE REFERENCIA -->
+
+            <p v-if="pedido.producto.densidadReferenciaKgL > 0">
+              Densidad de referencia ·
+
+              {{
+                formatoDensidad.format(pedido.producto.densidadReferenciaKgL)
+              }}
+
+              kg/L
+            </p>
+
+            <p v-else>Sin densidad de referencia</p>
+
+            <!-- VOLUMEN ESTIMADO -->
+
+            <p v-if="volumenEstimado != null">
+              Volumen estimado ·
+
+              <strong> {{ litros.format(volumenEstimado) }} L </strong>
+            </p>
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- ==================================
+           ERRORES
+      =================================== -->
+
+      <p v-if="errorAlta" class="flota-error" role="alert">
+        {{ errorAlta }}
+      </p>
+
+      <!-- ==================================
+           GUARDAR
+      =================================== -->
+
+      <div class="flota-acciones">
+        <button
+          type="submit"
+          class="accion-principal"
+          :disabled="
+            enviando ||
+            creada ||
+            !pedido.camion ||
+            !pedido.chofer ||
+            !pedido.producto
+          "
+        >
+          {{ enviando ? "Guardando…" : "Crear orden" }}
+        </button>
+      </div>
+    </form>
+  </main>
+</template>
+
+<style scoped src="../assets/flota.css"></style>
+
+<style scoped>
+/* ========================================
+   CONTENEDOR PRINCIPAL
+======================================== */
+
+.pagina-orden {
+  min-height: 100vh;
+  align-content: start;
+  background: var(--campo-flota);
+  padding: 1rem max(1rem, calc((100% - 66rem) / 2));
+}
+
+/* ========================================
+   MODO OSCURO
+======================================== */
+
+html[data-tema="oscuro"] .pagina-orden {
+  color-scheme: dark;
+}
+
+/* ========================================
+   TÍTULOS
+======================================== */
+
+h3 {
+  margin-top: 0.65rem;
+  font-weight: 700;
+}
+
+/* ========================================
+   SELECTORES
+======================================== */
+
+select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.6rem 0.7rem;
+  font: inherit;
+
+  color: var(--texto-flota);
+  background: var(--campo-flota);
+
+  border: 1px solid var(--borde-flota);
+  border-radius: 0.45rem;
+}
+
+/* ========================================
+   LISTADO DE CISTERNAS
+======================================== */
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media (max-width: 560px) {
+  .flota-resumen {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

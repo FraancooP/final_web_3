@@ -20,6 +20,7 @@ import com.tpfinal.iw3.integration.cli1.model.business.interfaces.IProductoCli1B
 import com.tpfinal.iw3.integration.cli1.model.persistence.OrdenCli1Repository;
 import com.tpfinal.iw3.model.business.excepciones.BusinessException;
 import com.tpfinal.iw3.model.business.excepciones.NotFoundException;
+import com.tpfinal.iw3.auditoria.AuditoriaOrden;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -44,6 +45,9 @@ public class OrdenCli1Business implements IOrdenCli1Business {
 
     @Autowired
     private IProductoCli1Business productoCli1Business;
+
+    @Autowired
+    private AuditoriaOrden auditoria;
 
     @Override
     public OrdenCli1 load(String numeroOrdenCli1) throws NotFoundException, BusinessException {
@@ -71,7 +75,7 @@ public class OrdenCli1Business implements IOrdenCli1Business {
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public OrdenCli1 add(OrdenCli1 orden) throws BusinessException {
         // Verificar que no exista ya
         if (ordenCli1DAO.findOneByNumeroOrdenCli1(orden.getNumeroOrdenCli1()).isPresent()) {
@@ -79,7 +83,8 @@ public class OrdenCli1Business implements IOrdenCli1Business {
         }
 
         try {
-            // IMPORTANTE: Convertir numeroOrdenCli1 (String) a numeroOrden (Integer) de la clase padre
+            // IMPORTANTE: Convertir numeroOrdenCli1 (String) a numeroOrden (Integer) de la
+            // clase padre
             // para evitar violación de constraint única
             try {
                 Integer numeroOrden = Integer.parseInt(orden.getNumeroOrdenCli1());
@@ -88,8 +93,13 @@ public class OrdenCli1Business implements IOrdenCli1Business {
                 // Si numeroOrdenCli1 no es numérico, usar hashCode como alternativa
                 orden.setNumeroOrden(orden.getNumeroOrdenCli1().hashCode());
             }
-            
-            return ordenCli1DAO.save(orden);
+
+            OrdenCli1 guardada = ordenCli1DAO.save(orden);
+
+            // Registrar recepción inicial
+            auditoria.registrarAlta(guardada);
+
+            return guardada;
         } catch (Exception e) {
             log.error(e.getMessage(), e);
             throw new BusinessException("Error al crear orden CLI1: " + e.getMessage());
@@ -97,7 +107,7 @@ public class OrdenCli1Business implements IOrdenCli1Business {
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public OrdenCli1 addExternal(String json) throws BusinessException {
         log.info("Recibiendo orden externa CLI1");
 
@@ -110,8 +120,7 @@ public class OrdenCli1Business implements IOrdenCli1Business {
                 choferCli1Business,
                 camionCli1Business,
                 cisternaCli1Business,
-                productoCli1Business
-        ));
+                productoCli1Business));
         mapper.registerModule(module);
 
         try {

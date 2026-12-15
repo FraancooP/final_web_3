@@ -1,186 +1,290 @@
 package com.tpfinal.iw3.integration.cli3.controllers;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import java.util.Map;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 import com.tpfinal.iw3.integration.cli3.model.business.interfaces.IOrdenCli3Business;
+
 import com.tpfinal.iw3.model.DetalleOrden;
 import com.tpfinal.iw3.model.Orden;
+
 import com.tpfinal.iw3.model.business.excepciones.BusinessException;
 import com.tpfinal.iw3.model.business.excepciones.ConflictException;
 import com.tpfinal.iw3.model.business.excepciones.NotFoundException;
 
-import lombok.extern.slf4j.Slf4j;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
-/**
- * Controlador REST para CLI3 (Sistema de Control de Carga).
- * 
- * Este controlador gestiona los 3 endpoints del Punto 3:
- * 1. POST /validate → Validar contraseña y activar carga
- * 2. POST /detalle → Recibir datos de carga en tiempo real
- * 3. POST /close → Cerrar orden y finalizar proceso
- * 
- * Los endpoints son públicos (sin autenticación) para permitir integración con CLI3 externo.
- */
+import org.springframework.http.ResponseEntity;
+
+import org.springframework.web.bind.annotation.*;
+
 @RestController
 @RequestMapping("/api/v1/integration/cli3/ordenes")
-@Slf4j
+@Tag(name = "CLI3 - Carga")
 public class OrdenCli3RestController {
 
-    @Autowired
-    private IOrdenCli3Business ordenCli3Business;
+    private final IOrdenCli3Business negocio;
 
-    /**
-     * PUNTO 3.1: Validar contraseña de activación y activar carga.
-     * 
-     * El chofer ingresa la contraseña de 5 dígitos en el dispositivo CLI3.
-     * Si es válida, el sistema activa la carga y retorna los datos necesarios
-     * para iniciar el proceso (id, contraseña, preset).
-     * 
-     * Request Header: Password (Integer) - Contraseña de 5 dígitos
-     * Response 200: JSON {"id": 1, "password": 45678, "preset": 25000}
-     * Response 404: Contraseña no encontrada
-     * Response 409: Estado de orden inválido
-     */
-    @PostMapping(value = "/validate", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> validatePassword(@RequestHeader("Password") Integer password) {
-        try {
-            log.info("CLI3 REST: Validando contraseña: {}", password);
-            
-            Orden orden = ordenCli3Business.validatePassword(password);
-            
-            // Construir respuesta JSON con id, password, preset
-            ObjectMapper mapper = new ObjectMapper();
-            ObjectNode response = mapper.createObjectNode();
-            response.put("id", orden.getId());
-            response.put("password", orden.getContraActivacion());
-            response.put("preset", orden.getPresetKg());
-            
-            log.info("CLI3 REST: Carga activada exitosamente. OrdenId={}, Preset={}", 
-                     orden.getId(), orden.getPresetKg());
-            
-            return new ResponseEntity<>(response.toString(), HttpStatus.OK);
-            
-        } catch (NotFoundException e) {
-            log.error("CLI3 REST: Contraseña no encontrada: {}", password);
-            return new ResponseEntity<>("Contraseña no encontrada: " + password, 
-                                       HttpStatus.NOT_FOUND);
-        } catch (ConflictException e) {
-            log.error("CLI3 REST: Estado inválido: {}", e.getMessage());
-            return new ResponseEntity<>("Estado de orden inválido: " + e.getMessage(), 
-                                       HttpStatus.CONFLICT);
-        } catch (BusinessException e) {
-            log.error("CLI3 REST: Error de negocio: {}", e.getMessage(), e);
-            return new ResponseEntity<>("Error interno: " + e.getMessage(), 
-                                       HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public OrdenCli3RestController(
+            IOrdenCli3Business negocio) {
+
+        this.negocio = negocio;
     }
 
-    /**
-     * PUNTO 3.2: Recibir datos de carga en tiempo real.
-     * 
-     * El dispositivo CLI3 envía datos periódicos durante el proceso de carga:
-     * masa acumulada, densidad, temperatura, caudal, timestamp.
-     * 
-     * Este endpoint se invoca repetidamente (bucle) mientras dura la carga.
-     * 
-     * Request Header: Order-Id (Long) - ID de la orden
-     * Request Body: JSON simple con {masaAcomulada, densidad, temperatura, caudal}
-     * Response 200: Header Order-Id con ID de orden
-     * Response 404: Orden no encontrada
-     * Response 409: Estado inválido o datos inválidos
-     */
-    @PostMapping(value = "/detalle", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> receiveLoadData(
-            @RequestHeader("Order-Id") Long ordenId,
-            @RequestBody DetalleOrden detalleRequest) {
-        try {
-            log.debug("CLI3 REST: Recibiendo detalle de carga: ordenId={}, masa={}", 
-                     ordenId, detalleRequest.getMasaAcomulada());
-            
-            // Crear detalle completo con la orden
-            DetalleOrden detalle = new DetalleOrden();
-            Orden orden = new Orden();
-            orden.setId(ordenId);
-            detalle.setOrden(orden);
-            detalle.setMasaAcomulada(detalleRequest.getMasaAcomulada());
-            detalle.setDensidad(detalleRequest.getDensidad());
-            detalle.setTemperatura(detalleRequest.getTemperatura());
-            detalle.setCaudal(detalleRequest.getCaudal());
-            
-            Orden ordenActualizada = ordenCli3Business.receiveDetails(detalle);
-            
-            HttpHeaders responseHeaders = new HttpHeaders();
-            responseHeaders.set("Order-Id", String.valueOf(ordenActualizada.getId()));
-            
-            log.debug("CLI3 REST: Detalle almacenado exitosamente. OrdenId={}", ordenActualizada.getId());
-            
-            return new ResponseEntity<>(responseHeaders, HttpStatus.OK);
-            
-        } catch (NotFoundException e) {
-            log.error("CLI3 REST: Orden no encontrada: {}", e.getMessage());
-            return new ResponseEntity<>("Orden no encontrada: " + e.getMessage(), 
-                                       HttpStatus.NOT_FOUND);
-        } catch (ConflictException e) {
-            log.error("CLI3 REST: Datos inválidos o estado incorrecto: {}", e.getMessage());
-            return new ResponseEntity<>("Datos o estado inválidos: " + e.getMessage(), 
-                                       HttpStatus.CONFLICT);
-        } catch (BusinessException e) {
-            log.error("CLI3 REST: Error de negocio: {}", e.getMessage(), e);
-            return new ResponseEntity<>("Error interno: " + e.getMessage(), 
-                                       HttpStatus.INTERNAL_SERVER_ERROR);
+    // ========================================
+    // DTO DE RESPUESTA DE ACTIVACIÓN
+    // ========================================
+
+    public record Activacion(
+
+        Long id,
+
+        String codigoExterno,
+
+        Integer preset
+
+    ) {}
+
+    // ========================================
+    // DTO DE ENTRADA DE MEDICIONES
+    // ========================================
+
+    public record Medicion(
+
+        @JsonAlias("masaAcumulada")
+        Float masaAcomulada,
+
+        Float densidad,
+
+        Float temperatura,
+
+        Float caudal
+
+    ) {}
+
+    // ========================================
+    // VALIDAR FORMATO DE CONTRASEÑA
+    // ========================================
+
+    private Integer clave(String valor) {
+
+        if (!valor.matches("[1-9][0-9]{4}")) {
+
+            throw new IllegalArgumentException(
+                "La clave debe tener cinco dígitos"
+            );
         }
+
+        return Integer.valueOf(valor);
     }
 
-    /**
-     * PUNTO 3.3: Cerrar orden y finalizar proceso de carga.
-     * 
-     * El dispositivo CLI3 detecta que la carga finalizó (masa acumulada >= preset
-     * o señal manual) y envía la petición de cierre usando la misma password
-     * que se usó para validar y habilitar la carga.
-     * 
-     * Request Header: Password (Integer) - Contraseña de 5 dígitos (misma que en validate)
-     * Response 200: Header Order-Id con ID de orden cerrada
-     * Response 404: Orden no encontrada o password inválida
-     * Response 409: Estado inválido
-     */
+    // ========================================
+    // PUNTO 3 - ACTIVACIÓN DE CARGA
+    // ========================================
+
+    @PostMapping("/validate")
+
+    @Operation(
+        summary = "Validar número externo y contraseña para obtener el preset"
+    )
+
+    public Activacion validatePassword(
+
+            @RequestHeader("Order-Number")
+            String numero,
+
+            @RequestHeader("Password")
+            String password
+
+    ) throws NotFoundException,
+             BusinessException,
+             ConflictException {
+
+        Orden orden = negocio.validatePassword(
+            numero,
+            clave(password)
+        );
+
+        return new Activacion(
+
+            orden.getId(),
+
+            orden.getCodigoExterno(),
+
+            orden.getPresetKg()
+
+        );
+    }
+
+    // ========================================
+    // PUNTO 3 - RECEPCIÓN DE MEDICIONES
+    // ========================================
+
+    @PostMapping("/detalle")
+
+    @Operation(
+        summary = "Registrar una medición de una orden habilitada"
+    )
+
+    public ResponseEntity<Void> receiveLoadData(
+
+            @RequestHeader("Order-Id")
+            Long id,
+
+            @RequestBody Medicion m
+
+    ) throws NotFoundException,
+             BusinessException,
+             ConflictException {
+
+        // Validar datos obligatorios
+
+        if (
+            id <= 0
+            || m.masaAcomulada() == null
+            || m.densidad() == null
+            || m.temperatura() == null
+            || m.caudal() == null
+        ) {
+
+            throw new IllegalArgumentException(
+                "Se requieren ID válido y las cuatro mediciones"
+            );
+        }
+
+        // Crear referencia a la orden
+
+        Orden orden = new Orden();
+
+        orden.setId(id);
+
+        // Construir detalle
+
+        DetalleOrden detalle = new DetalleOrden();
+
+        detalle.setOrden(orden);
+
+        detalle.setMasaAcomulada(
+            m.masaAcomulada()
+        );
+
+        detalle.setDensidad(
+            m.densidad()
+        );
+
+        detalle.setTemperatura(
+            m.temperatura()
+        );
+
+        detalle.setCaudal(
+            m.caudal()
+        );
+
+        return respuesta(
+            negocio.receiveDetails(detalle)
+        );
+    }
+
+    // ========================================
+    // PUNTO 4 - CIERRE DE CARGA
+    // ========================================
+
     @PostMapping("/close")
-    public ResponseEntity<?> closeOrder(@RequestHeader("Password") Integer password) {
-        try {
-            log.info("CLI3 REST: Cerrando orden con contraseña: {}", password);
-            
-            Orden orden = ordenCli3Business.closeOrder(password);
-            
-            HttpHeaders responseHeaders = new HttpHeaders();
-            responseHeaders.set("Order-Id", String.valueOf(orden.getId()));
-            
-            log.info("CLI3 REST: Orden cerrada exitosamente. OrdenId={}, NumeroOrden={}", 
-                     orden.getId(), orden.getNumeroOrden());
-            
-            return new ResponseEntity<>(responseHeaders, HttpStatus.OK);
-            
-        } catch (NotFoundException e) {
-            log.error("CLI3 REST: Orden no encontrada: {}", e.getMessage());
-            return new ResponseEntity<>("Orden no encontrada: " + e.getMessage(), 
-                                       HttpStatus.NOT_FOUND);
-        } catch (ConflictException e) {
-            log.error("CLI3 REST: Estado inválido: {}", e.getMessage());
-            return new ResponseEntity<>("Estado de orden inválido: " + e.getMessage(), 
-                                       HttpStatus.CONFLICT);
-        } catch (BusinessException e) {
-            log.error("CLI3 REST: Error de negocio: {}", e.getMessage(), e);
-            return new ResponseEntity<>("Error interno: " + e.getMessage(), 
-                                       HttpStatus.INTERNAL_SERVER_ERROR);
+
+    @Operation(
+        summary = "Cerrar la carga de la orden indicada"
+    )
+
+    public ResponseEntity<Void> closeOrder(
+
+            @RequestHeader("Order-Number")
+            String numero,
+
+            @RequestHeader("Password")
+            String password
+
+    ) throws NotFoundException,
+             BusinessException,
+             ConflictException {
+
+        return respuesta(
+
+            negocio.closeOrder(
+                numero,
+                clave(password)
+            )
+
+        );
+    }
+
+    // ========================================
+    // RESPUESTA CON ID DE ORDEN
+    // ========================================
+
+    private ResponseEntity<Void> respuesta(
+            Orden orden) {
+
+        return ResponseEntity
+                .ok()
+                .header(
+                    "Order-Id",
+                    orden.getId().toString()
+                )
+                .build();
+    }
+
+    // ========================================
+    // MANEJO DE EXCEPCIONES
+    // ========================================
+
+    @ExceptionHandler({
+
+        IllegalArgumentException.class,
+
+        NotFoundException.class,
+
+        ConflictException.class,
+
+        BusinessException.class
+
+    })
+
+    public ResponseEntity<Map<String, String>>
+            error(Exception e) {
+
+        if (e instanceof BusinessException) {
+
+            return ResponseEntity
+                    .internalServerError()
+                    .body(
+                        Map.of(
+                            "mensaje",
+                            "Error al procesar la carga"
+                        )
+                    );
         }
+
+        int estado =
+
+            e instanceof NotFoundException
+
+                ? 404
+
+                : e instanceof ConflictException
+
+                    ? 409
+
+                    : 400;
+
+        return ResponseEntity
+                .status(estado)
+                .body(
+                    Map.of(
+                        "mensaje",
+                        e.getMessage()
+                    )
+                );
     }
 }

@@ -1,87 +1,123 @@
 package com.tpfinal.iw3.auth.filters;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
 
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
+import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.auth0.jwt.interfaces.DecodedJWT;
 import com.tpfinal.iw3.auth.model.User;
+import com.tpfinal.iw3.auth.model.persistence.UserRepository;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 public class JWTAuthorizationFilter extends BasicAuthenticationFilter {
-	public JWTAuthorizationFilter(AuthenticationManager authenticationManager) {
-		super(authenticationManager);
-	}
 
-	@Override
-	protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
-			throws IOException, ServletException {
-		String header = req.getHeader(AuthConstants.AUTH_HEADER_NAME);
-		String param = req.getParameter(AuthConstants.AUTH_PARAM_NAME);
-		boolean byHeader = !(header == null || !header.startsWith(AuthConstants.TOKEN_PREFIX));
-		boolean byParam = !(param == null || param.trim().length() < 10);
-		
-		// Si no se envía o es correcto el inicio de la cabecera o bien no se envía un
-		// parámetro correcto, se continúa con el resto de los filtros
-		if (!byHeader && !byParam) {
-			chain.doFilter(req, res);
-			return;
-		}
-		// Le damos prioridad al header.
-		UsernamePasswordAuthenticationToken authentication = getAuthentication(req, byHeader);
-		SecurityContextHolder.getContext().setAuthentication(authentication);
-		chain.doFilter(req, res);
+    private final UserRepository userRepository;
 
-	}
+    public JWTAuthorizationFilter(
+            AuthenticationManager authenticationManager,
+            UserRepository userRepository) {
+        super(authenticationManager);
+        this.userRepository = userRepository;
+    }
 
-	// Extraer el token JWT de la cabecera y lo intenta validar
-	private UsernamePasswordAuthenticationToken getAuthentication(HttpServletRequest request, boolean byHeader) {
-		// Recordar que el header inicia con alguna cadena, por ejemplo: 'Bearer '
-		String token = byHeader
-				? request.getHeader(AuthConstants.AUTH_HEADER_NAME).replace(AuthConstants.TOKEN_PREFIX, "")
-				: request.getParameter(AuthConstants.AUTH_PARAM_NAME);
+    @Override
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain chain) throws IOException, ServletException {
 
-		if (token != null) {
-			// Parseamos el token usando la librería
-			DecodedJWT jwt = null;
-			try {
-				jwt = JWT.require(Algorithm.HMAC512(AuthConstants.SECRET.getBytes())).build().verify(token);
-				log.trace("Token recibido por '{}'", byHeader ? "header" : "query param");
-				log.trace("Usuario logueado: " + jwt.getSubject());
-				log.trace("Custom JWT Version: " + jwt.getClaim("version").asString());
-				
-				// Sin roles, solo authorities vacías
-				List<GrantedAuthority> authorities = new ArrayList<GrantedAuthority>();
-				String username = jwt.getSubject();
+        String header = request.getHeader(AuthConstants.AUTH_HEADER_NAME);
+        String param = request.getParameter(AuthConstants.AUTH_PARAM_NAME);
 
-				if (username != null) {
-					User user = new User();
-					user.setIdUser(jwt.getClaim("userId").asLong());
-					user.setUsername(username);
-					user.setEmail(jwt.getClaim("email").asString());
-					return new UsernamePasswordAuthenticationToken(user, null, authorities);
-				}
-			} catch (Exception e) {
-				log.error(e.getMessage());
-			}
-			
-			return null;
-		}
-		return null;
-	}
+        boolean byHeader = header != null
+                && header.startsWith(AuthConstants.TOKEN_PREFIX);
 
+        boolean byParam = param != null
+                && param.trim().length() >= 10;
+
+        if (!byHeader && !byParam) {
+            chain.doFilter(request, response);
+            return;
+        }
+
+        String token = byHeader
+                ? header.substring(AuthConstants.TOKEN_PREFIX.length())
+                : param;
+
+        UsernamePasswordAuthenticationToken authentication = autenticarToken(token, userRepository);
+
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+        chain.doFilter(request, response);
+    }
+
+    public static UsernamePasswordAuthenticationToken autenticarToken(
+            String token,
+            UserRepository userRepository) {
+
+        if (token == null || token.isBlank()) {
+            return null;
+        }
+
+        DecodedJWT jwt;
+
+        try {
+            jwt = JWT.require(
+                    Algorithm.HMAC512(AuthConstants.SECRET.getBytes()))
+                    .build()
+                    .verify(token);
+        } catch (JWTVerificationException e) {
+            return null;
+        }
+
+        Long userId = jwt.getClaim("userId").asLong();
+        String username = jwt.getSubject();
+
+        if (userId == null || username == null) {
+            return null;
+        }
+
+        User cuenta = userRepository.findById(userId).orElse(null);
+
+        if (cuenta == null
+                || !username.equals(cuenta.getUsername())
+                || !User.VALIDATION_OK.equals(cuenta.validate())) {
+            return null;
+        }
+        // ========================================
+        // VALIDAR VERSIÓN DE LA CUENTA
+        // ========================================
+
+        Long version = jwt.getClaim(
+                "versionCuenta").asLong();
+
+        if (version == null ||
+                version != cuenta.getVersionCuenta()) {
+
+            return null;
+
+        }
+
+        User principal = new User();
+        principal.setIdUser(cuenta.getIdUser());
+        principal.setUsername(cuenta.getUsername());
+        principal.setEmail(cuenta.getEmail());
+        principal.setRol(cuenta.getRol());
+        principal.setVersionCuenta(
+                cuenta.getVersionCuenta());
+
+        return new UsernamePasswordAuthenticationToken(
+                principal,
+                null,
+                cuenta.getAuthorities());
+    }
 }

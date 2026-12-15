@@ -19,7 +19,7 @@ public class CisternaCli1Business implements ICisternaCli1Business {
 
     @Autowired
     private CisternaCli1Repository cisternaCli1DAO;
-    
+
     @Autowired
     private CisternaRepository cisternaBaseDAO;
 
@@ -40,16 +40,18 @@ public class CisternaCli1Business implements ICisternaCli1Business {
         // IMPORTANTE: La cisterna NO se guarda aquí
         // Se retorna sin persistir para que el deserializador la asocie al camión
         // y luego sí se persista como parte de la transacción principal
-        
+
         // Buscar si ya existe una cisterna CLI1 mapeada
         Optional<CisternaCli1> cisternaCli1Existente = cisternaCli1DAO.findOneByIdCli1(cisternaCli1.getIdCli1());
         if (cisternaCli1Existente.isPresent()) {
             return cisternaCli1Existente.get();
         }
-        
+
         // Buscar si ya existe una cisterna base con la misma capacidad
-        Optional<Cisterna> cisternaBaseOpt = cisternaBaseDAO.findByCapacidad(cisternaCli1.getCapacidad());
-        
+        // Identificar la cisterna por su código externo
+
+        Optional<Cisterna> cisternaBaseOpt = cisternaBaseDAO.findByCodigoExterno(
+                cisternaCli1.getCodigoExterno());
         Cisterna cisternaBase;
         if (cisternaBaseOpt.isEmpty()) {
             // Crear nueva cisterna TEMPORAL (sin guardar aún)
@@ -63,7 +65,7 @@ public class CisternaCli1Business implements ICisternaCli1Business {
             // Mapear el código CLI1 a la cisterna existente
             mapperEntity.map(cisternaCli1, cisternaBase);
         }
-        
+
         return cisternaBase;
     }
 }

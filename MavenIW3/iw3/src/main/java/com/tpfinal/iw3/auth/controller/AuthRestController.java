@@ -28,11 +28,11 @@ import lombok.Data;
 @RestController
 @Tag(name = "Autenticación", description = "Endpoints para autenticación y autorización")
 public class AuthRestController {
-	
+
 	// Constantes JWT
 	private static final long EXPIRATION_TIME = (60 * 60 * 1000); // 1 hora
 	private static final String SECRET = "MyVerySecretKey";
-	
+
 	@Autowired
 	private AuthenticationManager authManager;
 	@Autowired
@@ -50,6 +50,8 @@ public class AuthRestController {
 		private String username;
 		private String email;
 		private Long userId;
+		private String rol;
+
 		public LoginResponse(String token, String username, String email, Long userId) {
 			this.token = token;
 			this.username = username;
@@ -65,8 +67,10 @@ public class AuthRestController {
 		try {
 			Authentication auth = authManager.authenticate(((CustomAuthenticationManager) authManager).authWrap(loginRequest.getUsername(), loginRequest.getPassword()));
 			User user = (User) auth.getPrincipal();
-			String token = JWT.create().withSubject(user.getUsername()).withClaim("userId", user.getIdUser()).withClaim("email", user.getEmail()).withClaim("version", "1.0.0").withExpiresAt(new Date(System.currentTimeMillis() + EXPIRATION_TIME)).sign(Algorithm.HMAC512(SECRET.getBytes()));
+			String token = JWT.create().withSubject(user.getUsername()).withClaim("userId", user.getIdUser())
+.withClaim("versionCuenta", user.getVersionCuenta()).withClaim("email", user.getEmail()).withClaim("version", "1.0.0").withExpiresAt(new Date(System.currentTimeMillis() + EXPIRATION_TIME)).sign(Algorithm.HMAC512(SECRET.getBytes()));
 			LoginResponse response = new LoginResponse(token, user.getUsername(), user.getEmail(), user.getIdUser());
+			response.setRol(user.getRol().name());
 			return ResponseEntity.ok(response);
 		} catch (Exception e) {
 			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Credenciales inválidas: " + e.getMessage());

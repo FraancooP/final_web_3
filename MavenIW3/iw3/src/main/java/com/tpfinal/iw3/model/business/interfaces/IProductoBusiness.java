@@ -6,6 +6,7 @@ import com.tpfinal.iw3.model.Producto;
 import com.tpfinal.iw3.model.business.excepciones.BusinessException;
 import com.tpfinal.iw3.model.business.excepciones.DuplicateException;
 import com.tpfinal.iw3.model.business.excepciones.NotFoundException;
+import com.tpfinal.iw3.model.business.excepciones.ConflictException;
 
 public interface IProductoBusiness {
 
@@ -23,4 +24,9 @@ public interface IProductoBusiness {
 
     public void delete(long id) throws NotFoundException, BusinessException;
 
+    void verificarEliminacion(Long productoId)
+            throws ConflictException, BusinessException;
+
+    void verificarCodigo(String codigo, Long idActual)
+            throws DuplicateException, BusinessException;
 }

@@ -1,0 +1,246 @@
+/* =========================================
+   BOTÓN DE CAMBIO DE TEMA
+========================================= */
+
+#app .tema {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  padding: 6px 12px;
+  border-radius: 20px;
+
+  background: #eaf2ff;
+  color: #1746a2;
+
+  font-size: 13px;
+  font-weight: 600;
+
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+#app .tema span {
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+#app .tema:hover {
+  box-shadow: 0 0 0 2px #38bdf8;
+}
+
+#app .login-card .tema {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+
+/* =========================================
+   MEJORAS GENERALES DEL LOGIN
+========================================= */
+
+#app .login-container {
+  padding: 16px;
+}
+
+#app .login-card {
+  padding: 44px 28px 24px;
+  max-width: 430px;
+}
+
+#app .icon-container {
+  width: 54px;
+  height: 54px;
+  margin-bottom: 8px;
+  animation: none;
+}
+
+#app .fuel-icon {
+  width: 30px;
+  height: 30px;
+}
+
+#app .login-header,
+#app .form-group {
+  margin-bottom: 16px;
+}
+
+#app .login-form {
+  margin: 0;
+}
+
+#app .form-input,
+#app .submit-btn {
+  padding: 12px 14px;
+}
+
+/* =========================================
+   MEJORAS GENERALES DEL DASHBOARD
+========================================= */
+
+#app table {
+  font-variant-numeric: tabular-nums;
+}
+
+#app nav {
+  overflow-x: auto;
+}
+
+#app header .justify-between {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+#app header .gap-3 {
+  flex-wrap: wrap;
+}
+
+/* =========================================
+   VARIABLES DEL MODO OSCURO
+========================================= */
+
+html[data-tema="oscuro"] {
+  color-scheme: dark;
+
+  --fondo: #080f1c;
+  --panel: #101c2e;
+  --linea: #293d56;
+  --acento: #5ee1f5;
+
+  background: var(--fondo);
+  color: #ecf4ff;
+}
+
+/* =========================================
+   MODO OSCURO
+========================================= */
+
+[data-tema="oscuro"] #app {
+
+  /* Fondo principal */
+
+  & .login-container,
+  & .min-h-screen {
+    background:
+      radial-gradient(
+        ellipse at 12% 0%,
+        #123453,
+        transparent 55%
+      ),
+      var(--fondo);
+  }
+
+  & .animated-bg {
+    display: none;
+  }
+
+  /* Paneles y tarjetas */
+
+  & .login-card,
+  & .bg-white {
+    background: var(--panel);
+    border-color: var(--linea);
+  }
+
+  & .login-card,
+  & .rounded-xl.bg-white {
+    border: 1px solid var(--linea);
+    box-shadow: 0 12px 36px #0003;
+  }
+
+  /* Título del login */
+
+  & .title {
+    background: none;
+    -webkit-text-fill-color: #ecf4ff;
+  }
+
+  /* Textos principales */
+
+  & .text-gray-900,
+  & .text-gray-800,
+  & .form-group label {
+    color: #ecf4ff;
+  }
+
+  /* Textos secundarios */
+
+  & .subtitle,
+  & .text-gray-700,
+  & .text-gray-600,
+  & .text-gray-500,
+  & .text-gray-400 {
+    color: #adbed4;
+  }
+
+  /* Fondos secundarios */
+
+  & .bg-gray-50,
+  & .bg-gray-100,
+  & .tema {
+    background: #192b42;
+  }
+
+  /* Bordes */
+
+  & .border-gray-200,
+  & .border-gray-300,
+  & tbody tr {
+    border-color: var(--linea);
+  }
+
+  /* Campos de entrada */
+
+  & input,
+  & select,
+  & textarea {
+    background: var(--fondo);
+    color: #ecf4ff;
+    border-color: #364e6a;
+  }
+
+  /* Selección de elementos */
+
+  & :is(input, select, button, a, textarea):focus-visible {
+    outline: 2px solid var(--acento);
+    outline-offset: 2px;
+  }
+
+  /* Colores destacados */
+
+  & .tema,
+  & .forgot-password,
+  & nav a:hover,
+  & .text-blue-600 {
+    color: var(--acento);
+  }
+
+  & .border-blue-600 {
+    border-color: var(--acento);
+  }
+
+  /* Botones principales */
+
+  & .icon-container,
+  & .submit-btn,
+  & .bg-blue-600 {
+    background: linear-gradient(
+      110deg,
+      #1d4ed8,
+      #036b98
+    );
+  }
+
+  /* Cerrar sesión */
+
+  & .bg-red-50 {
+    background: #3b2030;
+    color: #ffb4bf;
+  }
+
+  /* Interacción de la tabla */
+
+  & tbody tr:hover {
+    background: #19344b;
+  }
+}

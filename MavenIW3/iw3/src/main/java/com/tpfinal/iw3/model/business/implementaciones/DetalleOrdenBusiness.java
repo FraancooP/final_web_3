@@ -17,7 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 
 @Service
 @Slf4j
-public class DetalleOrdenBusiness implements IDetalleOrdenBusiness{
+public class DetalleOrdenBusiness implements IDetalleOrdenBusiness {
 
     @Autowired
     private DetalleOrdenRepository detalleOrdenDAO;
@@ -57,19 +57,30 @@ public class DetalleOrdenBusiness implements IDetalleOrdenBusiness{
     }
 
     // lista todos los detalles de una orden
+    // Obtener historial de mediciones de una orden
+
     @Override
-    public List<DetalleOrden> listByOrder(long idOrder) throws NotFoundException, BusinessException {
-        Optional<List<DetalleOrden>> detailsFound;
+    public List<DetalleOrden> listByOrder(long idOrder)
+            throws NotFoundException, BusinessException {
 
         try {
-            detailsFound = detalleOrdenDAO.findByOrdenId(idOrder);
+
+            return detalleOrdenDAO
+                    .findByOrdenIdOrderByEstampaTiempoAscIdAsc(
+                            idOrder);
+
         } catch (Exception e) {
-            log.error(e.getMessage(), e);
-            throw BusinessException.builder().ex(e).build();
+
+            log.error(
+                    "Error al obtener historial de la orden {}",
+                    idOrder,
+                    e);
+
+            throw BusinessException.builder()
+                    .message("Error al obtener historial de mediciones")
+                    .ex(e)
+                    .build();
         }
-        if (detailsFound.isEmpty())
-            throw NotFoundException.builder().message("Orden sin detalles = " + idOrder).build();
-        return detailsFound.get();
     }
 
     @Override

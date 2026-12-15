@@ -1,219 +1,1374 @@
-<template>
-  <div>
-    <!-- Filtros y Búsqueda -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-6">
-      <div class="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
-        <div class="flex flex-col md:flex-row gap-4 flex-1">
-          <div class="flex-1 min-w-[300px]">
-            <label class="block text-xs font-medium text-gray-700 mb-1">Buscar</label>
-            <div class="relative">
-              <svg class="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="11" cy="11" r="8"></circle>
-                <path d="m21 21-4.35-4.35"></path>
-              </svg>
-              <input
-                v-model="filtroBusqueda"
-                type="text"
-                placeholder="Buscar por número de orden o camión..."
-                class="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-              />
-            </div>
-          </div>
-
-          <div class="min-w-[200px]">
-            <label class="block text-xs font-medium text-gray-700 mb-1">Estado</label>
-            <select
-              v-model="filtroEstado"
-              class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-            >
-              <option value="TODOS">Todos los estados</option>
-              <option value="PENDIENTE_PESAJE_INICIAL">Pendiente Pesaje</option>
-              <option value="CON_PESAJE_INICIAL">Con Pesaje Inicial</option>
-              <option value="EN_CARGA">En Carga</option>
-              <option value="CERRADA_PARA_CARGA">Cerrada para Carga</option>
-              <option value="FINALIZADA">Finalizada</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-3">
-          <div class="text-xs text-gray-600 mt-2 md:mt-6">
-            Mostrando <span class="font-semibold text-gray-900">{{ ordenesFiltradas.length }}</span> de 
-            <span class="font-semibold text-gray-900">{{ ordenes.length }}</span> órdenes
-          </div>
-          
-          <button
-            @click="abrirModalCrearOrden"
-            class="mt-2 md:mt-6 flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
-          >
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-            <span>Crear Orden</span>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Tabla de Órdenes -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead>
-              <tr class="bg-gray-50 border-b border-gray-200">
-                <th class="px-3 py-2.5 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Nº Orden</th>
-                <th class="px-3 py-2.5 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Estado</th>
-                <th class="px-3 py-2.5 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Camión</th>
-                <th class="px-3 py-2.5 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">Preset (L)</th>
-                <th class="px-3 py-2.5 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">Carga Actual (L)</th>
-                <th class="px-3 py-2.5 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">Temperatura (°C)</th>
-                <th class="px-3 py-2.5 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">Densidad (kg/m³)</th>
-                <th class="px-3 py-2.5 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">Caudal (L/min)</th>
-                <th class="px-3 py-2.5 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Fecha Creación</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-200">
-              <tr
-                v-for="orden in ordenesFiltradas"
-                :key="orden.id"
-                @click="verDetalleOrden(orden.id)"
-                class="cursor-pointer transition-colors hover:bg-gray-50"
-              >
-                <td class="px-3 py-3">
-                  <span class="font-mono font-semibold text-gray-900 text-sm">{{ orden.numeroOrden }}</span>
-                </td>
-                <td class="px-3 py-3">
-                  <span
-                    class="inline-flex px-2 py-1 text-xs font-medium rounded-full border whitespace-nowrap"
-                    :class="getEstadoColor(orden.estado)"
-                  >
-                    {{ orden.estado }}
-                  </span>
-                </td>
-                <td class="px-3 py-3">
-                  <div class="flex items-center gap-2">
-                    <svg class="w-3.5 h-3.5 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <rect x="1" y="3" width="15" height="13"></rect>
-                      <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
-                      <circle cx="5.5" cy="18.5" r="2.5"></circle>
-                      <circle cx="18.5" cy="18.5" r="2.5"></circle>
-                    </svg>
-                    <span class="text-gray-900 text-sm">{{ orden.camion }}</span>
-                  </div>
-                </td>
-                <td class="px-3 py-3 text-right font-medium text-gray-900 text-sm">{{ formatNumber(orden.preset) }}</td>
-                <td class="px-3 py-3 text-right font-medium text-blue-600 text-sm">{{ formatNumber(orden.cargaActual) }}</td>
-                <td class="px-3 py-3 text-right text-gray-600 text-sm">{{ orden.temperatura?.toFixed(1) || '-' }}</td>
-                <td class="px-3 py-3 text-right text-gray-600 text-sm">{{ orden.densidad?.toFixed(2) || '-' }}</td>
-                <td class="px-3 py-3 text-right text-gray-600 text-sm">{{ orden.caudal?.toFixed(0) || '-' }}</td>
-                <td class="px-3 py-3 text-gray-600 text-xs">{{ formatearFecha(orden.fechaCreacion) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Mensaje si no hay órdenes -->
-        <div v-if="ordenesFiltradas.length === 0" class="text-center py-12">
-          <svg class="mx-auto w-12 h-12 text-gray-400 mb-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="12" y1="8" x2="12" y2="12"></line>
-            <line x1="12" y1="16" x2="12.01" y2="16"></line>
-          </svg>
-          <p class="text-gray-600 text-base">No se encontraron órdenes</p>
-          <p class="text-gray-500 text-sm mt-1">Intenta ajustar los filtros de búsqueda</p>
-        </div>
-      </div>
-  </div>
-</template>
-
 <script setup>
-import { ref, computed, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
-import ordenService from '@/services/ordenService';
+import {
+  computed,
+  inject,
+  onMounted,
+  onUnmounted,
+  ref,
+  watch
+} from 'vue'
 
-const router = useRouter();
-const ordenes = ref([]);
-const filtroEstado = ref('TODOS');
-const filtroBusqueda = ref('');
-const cargando = ref(true);
-const error = ref(null);
+import {
+  ClipboardList,
+  ArrowUp,
+  ArrowDown,
+  Plus
+} from 'lucide-vue-next'
 
-// Cargar órdenes del backend
-onMounted(async () => {
-  try {
-    cargando.value = true;
-    const response = await ordenService.getOrdenes();
-    
-    // Transformar datos del backend al formato del frontend
-    ordenes.value = response.data.map(orden => ({
-      id: orden.id,
-      numeroOrden: orden.numeroOrden || `ORD-${orden.id}`,
-      estado: orden.estado || 'PENDIENTE',
-      camion: orden.camion?.patente || 'N/A',
-      preset: orden.preset || 0,
-      cargaActual: orden.masaAcumulada || 0,
-      temperatura: orden.temperatura,
-      densidad: orden.densidad,
-      caudal: orden.caudal,
-      fechaCreacion: orden.fechaPesajeInicial || orden.fechaRecepcion || new Date()
-    }));
-    
-    console.log('Órdenes cargadas:', ordenes.value);
-  } catch (err) {
-    console.error('Error al cargar órdenes:', err);
-    error.value = 'Error al cargar las órdenes del servidor';
-  } finally {
-    cargando.value = false;
+import servicio from '@/services/ordenService'
+
+import {
+  observarTablero,
+  estadoSocket
+} from '@/services/medicionesSocket'
+
+import {
+  aplicarMedicion
+} from '@/services/historialMediciones'
+
+import {
+  crearSincronizacion
+} from '@/services/sincronizacion'
+
+// ========================================
+// VARIABLES REACTIVAS
+// ========================================
+
+const ordenes = ref([])
+
+const panel = inject('panelAlarmas', null)
+
+const hora = ref('')
+
+const error = ref(false)
+
+let dejarDeObservar
+
+let duranteConsulta = null
+
+// ========================================
+// ÚLTIMA ACTUALIZACIÓN
+// ========================================
+
+function marcarLectura() {
+
+  hora.value = new Date()
+    .toLocaleTimeString('es-AR')
+
+}
+
+// ========================================
+// CARGA INICIAL DE ÓRDENES
+// ========================================
+
+const sync = crearSincronizacion(
+
+  async signal => {
+
+    duranteConsulta = new Map()
+
+    try {
+
+      const { data } = await servicio.getOrdenes({
+        signal,
+        timeout: 10000
+      })
+
+      if (signal.aborted) return
+
+      if (!Array.isArray(data)) {
+        throw Error('Listado inválido')
+      }
+
+      // Incorporar mediciones recibidas
+      // mientras se consultaba el backend
+
+      for (const o of data) {
+
+        const m = duranteConsulta.get(
+          String(o.id)
+        )
+
+        if (m) {
+          aplicarMedicion(o, m)
+        }
+
+      }
+
+      ordenes.value = data
+
+      error.value = false
+
+      marcarLectura()
+
+    } finally {
+
+      duranteConsulta = null
+
+    }
+
+  },
+
+  () => {
+    error.value = true
   }
-});
 
-// Órdenes filtradas
-const ordenesFiltradas = computed(() => {
-  return ordenes.value.filter((orden) => {
-    const cumpleFiltroEstado = filtroEstado.value === 'TODOS' || orden.estado === filtroEstado.value;
-    const cumpleBusqueda =
-      orden.numeroOrden.toString().toLowerCase().includes(filtroBusqueda.value.toLowerCase()) ||
-      orden.camion.toLowerCase().includes(filtroBusqueda.value.toLowerCase());
-    
-    return cumpleFiltroEstado && cumpleBusqueda;
-  });
-});
+)
 
-const getEstadoColor = (estado) => {
-  const colores = {
-    'PENDIENTE_PESAJE_INICIAL': 'bg-gray-100 text-gray-800 border-gray-300',
-    'CON_PESAJE_INICIAL': 'bg-blue-100 text-blue-800 border-blue-300',
-    'EN_CARGA': 'bg-green-100 text-green-800 border-green-300',
-    'CERRADA_PARA_CARGA': 'bg-orange-100 text-orange-800 border-orange-300',
-    'FINALIZADA': 'bg-purple-100 text-purple-800 border-purple-300'
-  };
-  return colores[estado] || 'bg-gray-100 text-gray-800 border-gray-300';
-};
+// ========================================
+// WEBSOCKET
+// ========================================
 
-const formatNumber = (num) => {
-  return new Intl.NumberFormat('es-ES').format(num);
-};
+onMounted(() => {
 
-const formatearFecha = (fecha) => {
-  return new Date(fecha).toLocaleString('es-ES', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
-};
+  dejarDeObservar = observarTablero({
 
-const verDetalleOrden = (id) => {
-  router.push({ name: 'DetalleOrden', params: { id } });
-};
+    sincronizar: sync.actualizar,
 
-const abrirModalCrearOrden = () => {
-  router.push({ name: 'CrearOrden' });
-};
+    cambio(c) {
+
+      if (c.tipo === 'ORDENES') {
+        sync.actualizar()
+      }
+
+    },
+
+    medicion(m) {
+
+      const id = String(m.ordenId)
+
+      const anterior = duranteConsulta?.get(id)
+
+      if (
+        !anterior ||
+        m.estampaTiempo >= anterior.estampaTiempo
+      ) {
+        duranteConsulta?.set(id, m)
+      }
+
+      const o = ordenes.value.find(
+        f => String(f.id) === id
+      )
+
+      if (o) {
+
+        aplicarMedicion(o, m)
+
+        marcarLectura()
+
+      } else if (!duranteConsulta) {
+
+        sync.actualizar()
+
+      }
+
+    }
+
+  })
+
+  sync.actualizar()
+
+})
+
+// ========================================
+// DESTRUIR SUSCRIPCIÓN
+// ========================================
+
+onUnmounted(() => {
+
+  dejarDeObservar?.()
+
+  sync.cancelar()
+
+})
+
+// ========================================
+// ESTADOS Y COLORES
+// ========================================
+
+const fases = {
+
+  PENDIENTE_PESAJE_INICIAL: [
+    'Sin pesar',
+    '#e9a52a'
+  ],
+
+  CON_PESAJE_INICIAL: [
+    'Con tara',
+    '#609aff'
+  ],
+
+  EN_CARGA: [
+    'En carga',
+    '#10ba91'
+  ],
+
+  CERRADA_PARA_CARGAR: [
+    'Carga cerrada',
+    '#b78afa'
+  ],
+
+  FINALIZADA: [
+    'Finalizada',
+    '#32bddc'
+  ]
+
+}
+
+const secuencia = Object.keys(fases)
+
+// ========================================
+// DETERMINAR ESTADO VISUAL
+// ========================================
+
+function fase(o) {
+
+  return o.estado === 'CON_PESAJE_INICIAL'
+    && o.fechaInicioCarga
+
+    ? 'EN_CARGA'
+
+    : o.estado
+
+}
+
+// ========================================
+// ESTADO DE ALARMAS
+// ========================================
+
+function alarma(o) {
+
+  const pendientes =
+    panel?.value?.numerosPendientes
+
+  if (
+    !pendientes ||
+    estadoSocket.value !== 'En vivo'
+  ) {
+
+    return 'Sin confirmar'
+
+  }
+
+  return pendientes.has(
+    String(o.numeroOrden)
+  )
+
+    ? 'Pendiente'
+
+    : 'Sin pendientes'
+
+}
+
+// ========================================
+// CÁLCULO DE ETA
+// ========================================
+
+function eta(o) {
+
+  if (
+
+    fase(o) !== 'EN_CARGA' ||
+
+    !(o.ultimoCaudal > 0) ||
+
+    !(o.presetKg > 0) ||
+
+    o.ultimaMasaAcomulada == null
+
+  ) {
+
+    return '—'
+
+  }
+
+  const kg = Math.max(
+    0,
+    o.presetKg - o.ultimaMasaAcomulada
+  )
+
+  return Math.ceil(
+    kg * 60 / o.ultimoCaudal
+  ) + ' min'
+
+}
+
+// ========================================
+// FORMATO DE FECHAS
+// ========================================
+
+function fecha(v) {
+
+  if (!v) return '—'
+
+  return new Date(v).toLocaleString(
+    'es-AR',
+    {
+      dateStyle: 'short',
+      timeStyle: 'short'
+    }
+  )
+
+}
+
+// ========================================
+// FORMATO NUMÉRICO
+// ========================================
+
+function num(v) {
+
+  return v == null
+
+    ? '—'
+
+    : v.toLocaleString('es-AR', {
+        maximumFractionDigits: 3
+      })
+
+}
+
+// ========================================
+// FILTROS Y PAGINACIÓN
+// ========================================
+
+const buscar = ref('')
+
+const etapa = ref('')
+
+const alerta = ref('')
+
+const criterio = ref('fecha')
+
+const asc = ref(false)
+
+const pagina = ref(1)
+
+const limite = 10
+
+// ========================================
+// CRITERIOS DE ORDENAMIENTO
+// ========================================
+
+const criterios = {
+
+  fecha: [
+    'Recepción',
+    o => Date.parse(o.fechaRecepcionInicial)
+  ],
+
+  estado: [
+    'Estado',
+    o => secuencia.indexOf(fase(o))
+  ],
+
+  numero: [
+    'Nº de orden',
+    o => o.numeroOrden
+  ],
+
+  camion: [
+    'Patente',
+    o => o.camion?.patente
+  ],
+
+  carga: [
+    'Carga actual',
+    o => o.ultimaMasaAcomulada
+  ],
+
+  temperatura: [
+    'Temperatura',
+    o => o.ultimaTemperatura
+  ],
+
+  caudal: [
+    'Caudal',
+    o => o.ultimoCaudal
+  ]
+
+}
+
+// ========================================
+// NORMALIZAR TEXTO PARA BÚSQUEDA
+// ========================================
+
+const comparar = new Intl.Collator(
+  'es-AR',
+  {
+    numeric: true,
+    sensitivity: 'base'
+  }
+)
+
+const texto = v => String(v ?? '')
+  .normalize('NFD')
+  .replace(/\p{M}/gu, '')
+  .toLowerCase()
+
+// ========================================
+// FILTRAR Y ORDENAR ÓRDENES
+// ========================================
+
+const visibles = computed(() => {
+
+  const q = texto(
+    buscar.value.trim().replace(/^#/, '')
+  )
+
+  const filas = ordenes.value.filter(o =>
+
+    (!etapa.value || fase(o) === etapa.value)
+
+    &&
+
+    (!alerta.value || alarma(o) === alerta.value)
+
+    &&
+
+    [
+
+      o.numeroOrden,
+
+      o.camion?.patente,
+
+      o.cliente?.razonSocial ?? o.cliente,
+
+      o.producto?.nombre ?? o.producto
+
+    ].some(v => texto(v).includes(q))
+
+  )
+
+  const valor = criterios[criterio.value][1]
+
+  return filas.sort((a, b) => {
+
+    const x = valor(a)
+
+    const y = valor(b)
+
+    const vacio = v =>
+
+      v == null ||
+      v === '' ||
+      Number.isNaN(v)
+
+    // Los valores vacíos se muestran al final
+
+    if (vacio(x) || vacio(y)) {
+
+      return Number(vacio(x)) -
+             Number(vacio(y))
+
+    }
+
+    const d =
+
+      typeof x === 'number' &&
+      typeof y === 'number'
+
+        ? x - y
+
+        : comparar.compare(x, y)
+
+    return (asc.value ? d : -d)
+      || b.id - a.id
+
+  })
+
+})
+
+// ========================================
+// CALCULAR PÁGINAS
+// ========================================
+
+const paginas = computed(() =>
+
+  Math.max(
+    1,
+    Math.ceil(visibles.value.length / limite)
+  )
+
+)
+
+const filas = computed(() =>
+
+  visibles.value.slice(
+
+    (pagina.value - 1) * limite,
+
+    pagina.value * limite
+
+  )
+
+)
+
+// Volver a la primera página al filtrar
+
+watch(
+
+  [buscar, etapa, alerta, criterio, asc],
+
+  () => {
+
+    pagina.value = 1
+
+  }
+
+)
+
+// Ajustar página cuando cambia el listado
+
+watch(paginas, n => {
+
+  pagina.value = Math.min(
+    pagina.value,
+    n
+  )
+
+})
+
+// ========================================
+// LIMPIAR FILTROS
+// ========================================
+
+function limpiar() {
+
+  buscar.value = ''
+
+  etapa.value = ''
+
+  alerta.value = ''
+
+  criterio.value = 'fecha'
+
+  asc.value = false
+
+  pagina.value = 1
+
+}
+
+// ========================================
+// NAVEGACIÓN AL DETALLE
+// ========================================
+
+const destino = o => ({
+
+  name: 'DetalleOrden',
+
+  params: {
+    id: o.id
+  }
+
+})
+
 </script>
 
+<template>
+
+  <section class="flota">
+
+    <!-- ==================================
+         ENCABEZADO
+    =================================== -->
+
+    <header class="flota-encabezado">
+
+      <div class="flota-titulo">
+
+        <span class="flota-logo">
+
+          <ClipboardList />
+
+        </span>
+
+        <div>
+
+          <h2>
+            Órdenes de carga
+          </h2>
+
+          <small
+            role="status"
+            :class="{ 'flota-error': error }"
+          >
+
+            {{
+              error
+
+                ? 'Falló la consulta · Reintentando'
+
+                : estadoSocket
+            }}
+
+            {{
+              hora
+
+                ? ' · Última lectura ' + hora
+
+                : ''
+            }}
+
+          </small>
+
+        </div>
+
+      </div>
+
+      <RouterLink
+
+        class="crear"
+
+        :to="{ name: 'CrearOrden' }"
+
+      >
+
+        <Plus :size="17" />
+
+        Crear orden
+
+      </RouterLink>
+
+    </header>
+
+    <!-- ==================================
+         TARJETAS DE ESTADOS
+    =================================== -->
+
+    <div class="etapas">
+
+      <button
+
+        v-for="([nombre, color], clave) in fases"
+
+        :key="clave"
+
+        :style="{ '--tono': color }"
+
+        :aria-pressed="etapa === clave"
+
+        @click="etapa =
+          etapa === clave ? '' : clave"
+
+      >
+
+        {{ nombre }}
+
+        <strong>
+
+          {{
+            hora
+
+              ? ordenes.filter(
+                  o => fase(o) === clave
+                ).length
+
+              : '—'
+          }}
+
+        </strong>
+
+      </button>
+
+    </div>
+
+    <!-- ==================================
+         PANEL PRINCIPAL
+    =================================== -->
+
+    <div class="flota-panel">
+
+      <!-- FILTROS -->
+
+      <div class="filtros">
+
+        <!-- BUSCADOR -->
+
+        <label class="buscar">
+
+          Buscar
+
+          <input
+
+            v-model="buscar"
+
+            type="search"
+
+            placeholder="Orden, patente, cliente o producto"
+
+          >
+
+        </label>
+
+        <!-- FILTRO DE ALARMAS -->
+
+        <label>
+
+          Alarmas
+
+          <select v-model="alerta">
+
+            <option value="">
+              Todas
+            </option>
+
+            <option value="Pendiente">
+              Con pendientes
+            </option>
+
+            <option value="Sin pendientes">
+              Sin alarmas pendientes
+            </option>
+
+            <option value="Sin confirmar">
+              Sin confirmar
+            </option>
+
+          </select>
+
+        </label>
+
+        <!-- CRITERIO DE ORDENAMIENTO -->
+
+        <label>
+
+          Ordenar por
+
+          <select
+
+            v-model="criterio"
+
+            @change="asc = criterio !== 'fecha'"
+
+          >
+
+            <option
+
+              v-for="(op, k) in criterios"
+
+              :key="k"
+
+              :value="k"
+
+            >
+
+              {{ op[0] }}
+
+            </option>
+
+          </select>
+
+        </label>
+
+        <!-- DIRECCIÓN -->
+
+        <button @click="asc = !asc">
+
+          <component
+
+            :is="asc ? ArrowUp : ArrowDown"
+
+            :size="16"
+
+          />
+
+          {{
+            asc
+              ? 'Ascendente'
+              : 'Descendente'
+          }}
+
+        </button>
+
+        <!-- LIMPIAR -->
+
+        <button @click="limpiar">
+
+          Limpiar
+
+        </button>
+
+      </div>
+
+      <!-- ==================================
+           TABLA DE ÓRDENES
+      =================================== -->
+
+      <div
+        v-if="filas.length"
+        class="flota-tabla"
+      >
+
+        <table>
+
+          <thead>
+
+            <tr>
+
+              <th
+
+                v-for="t in [
+
+                  'Orden',
+
+                  'Estado',
+
+                  'Alarmas',
+
+                  'Camión',
+
+                  'Carga / meta (kg)',
+
+                  'Temp. (°C)',
+
+                  'Densidad (kg/m³)',
+
+                  'Caudal (kg/h)',
+
+                  'ETA',
+
+                  'Recepción'
+
+                ]"
+
+                :key="t"
+
+                scope="col"
+
+              >
+
+                {{ t }}
+
+              </th>
+
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            <tr
+
+              v-for="o in filas"
+
+              :key="o.id"
+
+              @click="$router.push(destino(o))"
+
+            >
+
+              <!-- NÚMERO DE ORDEN -->
+
+              <td>
+
+                <RouterLink
+
+                  @click.stop
+
+                  :to="destino(o)"
+
+                >
+
+                  #{{ o.numeroOrden }}
+
+                </RouterLink>
+
+              </td>
+
+              <!-- ESTADO -->
+
+              <td>
+
+                <i
+                  :style="{
+                    background: fases[fase(o)]?.[1]
+                  }"
+                ></i>
+
+                {{
+                  fases[fase(o)]?.[0]
+                  ?? o.estado
+                }}
+
+              </td>
+
+              <!-- ALARMAS -->
+
+              <td>
+
+                <span :data-alarma="alarma(o)">
+
+                  {{ alarma(o) }}
+
+                </span>
+
+              </td>
+
+              <!-- CAMIÓN -->
+
+              <td>
+
+                {{ o.camion?.patente ?? '—' }}
+
+              </td>
+
+              <!-- PROGRESO DE CARGA -->
+
+              <td>
+
+                {{ num(o.ultimaMasaAcomulada) }}
+
+                /
+
+                {{ num(o.presetKg) }}
+
+                <progress
+
+                  v-if="
+                    o.presetKg > 0 &&
+                    o.ultimaMasaAcomulada != null
+                  "
+
+                  :value="o.ultimaMasaAcomulada"
+
+                  :max="o.presetKg"
+
+                  aria-label="Carga"
+
+                ></progress>
+
+              </td>
+
+              <!-- TEMPERATURA -->
+
+              <td>
+
+                {{ num(o.ultimaTemperatura) }}
+
+              </td>
+
+              <!-- DENSIDAD -->
+
+              <td>
+
+                {{ num(o.ultimaDensidad) }}
+
+              </td>
+
+              <!-- CAUDAL -->
+
+              <td>
+
+                {{ num(o.ultimoCaudal) }}
+
+              </td>
+
+              <!-- TIEMPO RESTANTE -->
+
+              <td>
+
+                {{ eta(o) }}
+
+              </td>
+
+              <!-- FECHA DE RECEPCIÓN -->
+
+              <td>
+
+                {{ fecha(o.fechaRecepcionInicial) }}
+
+              </td>
+
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <!-- ==================================
+           SIN RESULTADOS
+      =================================== -->
+
+      <p
+        v-else
+        role="status"
+      >
+
+        {{
+
+          error
+
+            ? 'No se pudo actualizar el listado.'
+
+            : !hora
+
+              ? 'Consultando órdenes…'
+
+              : ordenes.length
+
+                ? 'Sin coincidencias.'
+
+                : 'Todavía no hay órdenes registradas.'
+
+        }}
+
+      </p>
+
+      <!-- ==================================
+           PAGINACIÓN
+      =================================== -->
+
+      <footer
+
+        v-if="hora"
+
+        class="flota-encabezado"
+
+      >
+
+        <small>
+
+          {{ visibles.length }}
+
+          de
+
+          {{ ordenes.length }}
+
+          órdenes
+
+        </small>
+
+        <div
+
+          v-if="paginas > 1"
+
+          class="flota-acciones"
+
+        >
+
+          <button
+
+            :disabled="pagina === 1"
+
+            @click="pagina--"
+
+          >
+
+            Anterior
+
+          </button>
+
+          <span>
+
+            {{ pagina }} / {{ paginas }}
+
+          </span>
+
+          <button
+
+            :disabled="pagina === paginas"
+
+            @click="pagina++"
+
+          >
+
+            Siguiente
+
+          </button>
+
+        </div>
+
+      </footer>
+
+    </div>
+
+  </section>
+
+</template>
+
+<style scoped src="../assets/flota.css"></style>
+
 <style scoped>
-/* Estilos adicionales si es necesario */
+
+/* ========================================
+   ENCABEZADO
+======================================== */
+
+header {
+
+  background: var(--panel-flota);
+
+  padding: 1rem;
+
+  border-radius: .8rem;
+
+  border: 1px solid var(--borde-flota);
+
+}
+
+/* ========================================
+   BOTÓN CREAR ORDEN
+======================================== */
+
+.crear {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: .4rem;
+
+  padding: .65rem 1rem;
+
+  color: white;
+
+  background: #0369a1;
+
+  border-radius: .5rem;
+
+  text-decoration: none;
+
+}
+
+/* ========================================
+   TARJETAS DE ESTADOS
+======================================== */
+
+.etapas {
+
+  display: grid;
+
+  grid-template-columns: repeat(5, 1fr);
+
+  gap: .7rem;
+
+}
+
+.etapas button {
+
+  display: grid;
+
+  text-align: left;
+
+  border-left: 4px solid var(--tono);
+
+  border-radius: .75rem;
+
+  padding: .8rem 1rem;
+
+  font-size: .9rem;
+
+}
+
+.etapas strong {
+
+  font-size: 1.65rem;
+
+  line-height: 1.1;
+
+}
+
+.etapas [aria-pressed=true] {
+
+  outline: 2px solid var(--tono);
+
+}
+
+/* ========================================
+   FILTROS
+======================================== */
+
+.filtros {
+
+  display: flex;
+
+  gap: .65rem;
+
+  flex-wrap: wrap;
+
+  align-items: end;
+
+  font-size: .9rem;
+
+}
+
+.buscar {
+
+  flex: 1 1 15rem;
+
+  min-width: 0;
+
+}
+
+.buscar input {
+
+  width: 100%;
+
+}
+
+.filtros input,
+select,
+.filtros button {
+
+  height: 2.65rem;
+
+}
+
+select {
+
+  border: 1px solid var(--borde-flota);
+
+  border-radius: .45rem;
+
+  background: var(--campo-flota);
+
+  color: inherit;
+
+  padding: 0 .55rem;
+
+}
+
+/* ========================================
+   TABLA
+======================================== */
+
+table {
+
+  white-space: nowrap;
+
+  font-size: .88rem;
+
+}
+
+th,
+td {
+
+  padding: .7rem .48rem;
+
+}
+
+th {
+
+  white-space: normal;
+
+  font-size: .78rem;
+
+}
+
+td:last-child {
+
+  white-space: normal;
+
+  min-width: 5.5rem;
+
+}
+
+tbody tr {
+
+  cursor: pointer;
+
+}
+
+tbody tr:hover,
+button:hover {
+
+  background: var(--campo-flota);
+
+}
+
+button:disabled {
+
+  cursor: default;
+
+  opacity: .45;
+
+}
+
+td a {
+
+  font-weight: 700;
+
+}
+
+/* ========================================
+   INDICADOR DE ESTADO
+======================================== */
+
+i {
+
+  display: inline-block;
+
+  width: .55rem;
+
+  height: .55rem;
+
+  border-radius: 50%;
+
+}
+
+/* ========================================
+   ALARMAS
+======================================== */
+
+[data-alarma] {
+
+  font-size: .8rem;
+
+  padding: .25rem .5rem;
+
+  border-radius: 1rem;
+
+}
+
+[data-alarma="Pendiente"] {
+
+  background: #991b1b;
+
+  color: white;
+
+}
+
+[data-alarma="Sin pendientes"] {
+
+  background: #065f46;
+
+  color: white;
+
+}
+
+/* ========================================
+   BARRA DE PROGRESO
+======================================== */
+
+progress {
+
+  display: block;
+
+  width: 100%;
+
+  height: 7px;
+
+  margin-top: 5px;
+
+  accent-color: #0eb796;
+
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media (max-width: 900px) {
+
+  .etapas {
+
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+  }
+
+}
+
 </style>

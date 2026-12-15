@@ -12,6 +12,9 @@ public interface DetalleOrdenRepository extends JpaRepository<DetalleOrden, Long
 
     Optional<List<DetalleOrden>> findByOrdenId(Long ordenId);
 
+    List<DetalleOrden> findByOrdenIdOrderByEstampaTiempoAscIdAsc(
+            Long ordenId);
+
     @Query("SELECT AVG(d.temperatura) FROM DetalleOrden d WHERE d.orden.id = :orderId")
     Double findAverageTemperatureByOrderId(Long orderId);
 

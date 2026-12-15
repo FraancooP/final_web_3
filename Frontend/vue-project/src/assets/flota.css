@@ -1,0 +1,226 @@
+.flota {
+  --borde-flota: #cbd5e1;
+  --panel-flota: #ffffff;
+  --campo-flota: #f8fafc;
+  --marca-flota: #036783;
+  --texto-flota: #142a3c;
+
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  color: var(--texto-flota);
+}
+
+html[data-tema="oscuro"] .flota {
+  --borde-flota: #374d63;
+  --panel-flota: #112034;
+  --campo-flota: #0b1829;
+  --marca-flota: #70deeb;
+  --texto-flota: #e2eaf2;
+}
+
+.flota-encabezado,
+.flota-acciones,
+.flota-identidad {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.flota-encabezado {
+  justify-content: space-between;
+}
+
+.flota-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.flota-titulo h2 {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--texto-flota);
+}
+
+.flota-logo {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  flex-shrink: 0;
+  border-radius: 0.85rem;
+  background: linear-gradient(135deg, #2563eb, #0e7490);
+  color: white;
+}
+
+.flota-resumen {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin: 0;
+}
+
+.flota-tarjeta {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--borde-flota);
+  border-inline-start: 3px solid #3885ee;
+  border-radius: 0.8rem;
+  background: var(--panel-flota);
+  color: var(--texto-flota);
+}
+
+.flota-tarjeta + .flota-tarjeta {
+  border-inline-start-color: #13a5b3;
+}
+
+.flota-tarjeta dt {
+  font-size: 0.85rem;
+}
+
+.flota-tarjeta dd {
+  margin: 0.25rem 0 0;
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.flota-panel,
+fieldset,
+label,
+.flota-cisterna {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.flota-panel {
+  padding: clamp(0.85rem, 2vw, 1.3rem);
+  border: 1px solid var(--borde-flota);
+  border-radius: 0.85rem;
+  background: var(--panel-flota);
+  color: var(--texto-flota);
+}
+
+h3 {
+  font-size: 1.1rem;
+}
+
+h4 {
+  font-size: 0.98rem;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.flota-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.7rem;
+}
+
+.flota-cisterna {
+  padding-block: 0.8rem;
+  border-top: 1px solid var(--borde-flota);
+}
+
+label {
+  gap: 0.3rem;
+  font-size: 0.9rem;
+}
+
+input,
+button {
+  border: 1px solid var(--borde-flota);
+  border-radius: 0.45rem;
+  font: inherit;
+  color: inherit;
+}
+
+input {
+  min-width: 0;
+  padding: 0.6rem 0.7rem;
+  background: var(--campo-flota);
+}
+
+input[type="search"] {
+  width: min(100%, 32rem);
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.8rem;
+  background: var(--panel-flota);
+  cursor: pointer;
+}
+
+button.accion-principal {
+  border-color: #075985;
+  background: #075985;
+  color: white;
+}
+
+button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+:focus-visible {
+  outline: 2px solid var(--marca-flota);
+  outline-offset: 2px;
+}
+
+.flota-tabla {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--borde-flota);
+}
+
+thead {
+  background: var(--campo-flota);
+  font-size: 0.85rem;
+}
+
+.flota-identidad,
+a {
+  color: var(--marca-flota);
+}
+
+.numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.flota-error {
+  padding-inline-start: 0.6rem;
+  border-inline-start: 3px solid #e45742;
+}
+
+@media (max-width: 420px) {
+  .flota-resumen {
+    gap: 0.5rem;
+  }
+
+  .flota-tarjeta {
+    padding: 0.7rem;
+  }
+}

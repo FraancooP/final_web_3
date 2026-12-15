@@ -62,22 +62,45 @@ public class OrdenCli1JsonDeserializer extends StdDeserializer<OrdenCli1> {
             String numeroOrden = JsonUtilsCli1.getString(node, ORDER_NUMBER_ATTRIBUTES, "");
             int preset = JsonUtilsCli1.getValue(node, ORDER_PRESET_ATTRIBUTES, 0);
             Double temperatura = JsonUtilsCli1.getDouble(node, ORDER_TEMPERATURA_ATTRIBUTES, null);
+            JsonNode turno = node.get("fechaCargaPrevista");
+
+            if (turno != null && !turno.isNull()) {
+                if (!turno.isTextual() || turno.asText().isBlank()) {
+                    throw new IOException(
+                            "fechaCargaPrevista debe contener una fecha y hora, por ejemplo 2026-12-11T09:30");
+                }
+
+                try {
+                    orden.setFechaCargaPrevista(LocalDateTime.parse(turno.asText().trim()));
+                } catch (java.time.format.DateTimeParseException e) {
+                    throw new IOException(
+                            "fechaCargaPrevista inválida. Usá el formato 2026-12-11T09:30",
+                            e);
+                }
+            }
 
             // 2. Buscar/crear entidades relacionadas (SINCRONIZACIÓN)
             Cliente cliente = JsonUtilsCli1.getCliente(node, clienteCli1Business);
             Chofer chofer = JsonUtilsCli1.getChofer(node, choferCli1Business);
             Camion camion = JsonUtilsCli1.getCamion(node, camionCli1Business);
             Producto producto = JsonUtilsCli1.getProducto(node, productoCli1Business);
-            
+
             // Sincronizar cisterna con el camión (siguiendo patrón ProyectoAyuda)
             // La cisterna se asocia al camión pero NO a la orden directamente
             Cisterna cisterna = JsonUtilsCli1.getCisterna(node, cisternaCli1Business);
+
             if (cisterna != null && camion != null) {
-                cisterna.setCamion(camion);
-                // Asegurar lado inverso para que el cascade desde Camion incluya la Cisterna
-                if (camion.getCisternas() != null && !camion.getCisternas().contains(cisterna)) {
-                    camion.getCisternas().add(cisterna);
+                Camion camionAsignado = cisterna.getCamion();
+
+                if (camionAsignado != null &&
+                        !java.util.Objects.equals(camionAsignado.getId(), camion.getId())) {
+                    throw new IOException(
+                            "La cisterna " + cisterna.getCodigoExterno()
+                                    + " ya pertenece al camión " + camionAsignado.getPatente());
                 }
+
+                cisterna.setCamion(camion);
+                camion.getCisternas().add(cisterna);
             }
 
             // 3. Validar que todas las entidades existan
@@ -98,7 +121,8 @@ public class OrdenCli1JsonDeserializer extends StdDeserializer<OrdenCli1> {
             // Fechas - solo la recepción inicial (Punto 1)
             LocalDateTime ahora = LocalDateTime.now();
             orden.setFechaRecepcionInicial(ahora);
-            // Las demás fechas quedan null hasta que ocurran los eventos (Puntos 2, 3, 4, 5)
+            // Las demás fechas quedan null hasta que ocurran los eventos (Puntos 2, 3, 4,
+            // 5)
 
             // Inicializar valores por defecto
             orden.setNumeroOrden(0); // Se autogenera

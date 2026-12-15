@@ -4,15 +4,22 @@ import java.util.Collection;
 import java.util.List;
 
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
+import jakarta.persistence.Version;
+
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -24,64 +31,151 @@ import lombok.Setter;
 @NoArgsConstructor
 @Getter
 @Setter
-
 public class User implements UserDetails {
 
+    private static final long serialVersionUID = 1L;
 
-	@Column(columnDefinition = "tinyint default 0")
-	private boolean accountNonExpired = true;
+    // ========================================
+    // ROLES DEL SISTEMA
+    // ========================================
 
-	@Column(columnDefinition = "tinyint default 0")
-	private boolean accountNonLocked = true;
+    public enum Rol {
 
-	@Column(columnDefinition = "tinyint default 0")
-	private boolean credentialsNonExpired = true;
+        OPERADOR,
 
-	@Column(columnDefinition = "tinyint default 0")
-	private boolean enabled;
+        ADMIN,
 
-	public static final String VALIDATION_OK = "OK";
-	public static final String VALIDATION_ACCOUNT_EXPIRED = "ACCOUNT_EXPIRED";
-	public static final String VALIDATION_CREDENTIALS_EXPIRED = "CREDENTIALS_EXPIRED";
-	public static final String VALIDATION_LOCKED = "LOCKED";
-	public static final String VALIDATION_DISABLED = "DISABLED";
+        CLI1,
 
-	public String validate() {
-		if (!accountNonExpired)
-			return VALIDATION_ACCOUNT_EXPIRED;
-		if (!credentialsNonExpired)
-			return VALIDATION_CREDENTIALS_EXPIRED;
-		if (!accountNonLocked)
-			return VALIDATION_LOCKED;
-		if (!enabled)
-			return VALIDATION_DISABLED;
-		return VALIDATION_OK;
-	}
+        CLI2,
 
-	@Column(length = 255, nullable = false, unique = true)
-	private String email;
+        CLI3
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private Long idUser;
-	@Column(length = 100, unique = true)
-	private String username;
-	private String password;
+    }
 
-	// Eliminamos la relación con roles para simplificar
-	/*
-	@ManyToMany(fetch = FetchType.EAGER)
-	@JoinTable(name = "userroles", joinColumns = {
-			@JoinColumn(name = "idUser", referencedColumnName = "idUser") }, inverseJoinColumns = {
-					@JoinColumn(name = "idRole", referencedColumnName = "id") })
-	private Set<Role> roles;
-	*/
+    // ========================================
+    // IDENTIFICADOR
+    // ========================================
 
-	@Transient
-	@Override
-	public Collection<? extends GrantedAuthority> getAuthorities() {
-		// Sin roles, retornamos lista vacía
-		return List.of();
-	}
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long idUser;
+
+    // ========================================
+    // DATOS DE LA CUENTA
+    // ========================================
+
+    @Column(length = 100, unique = true)
+    private String username;
+
+    @Column(length = 255, nullable = false, unique = true)
+    private String email;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String password;
+
+    // ========================================
+    // ROL
+    // ========================================
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Enumerated(EnumType.STRING)
+    @Column(
+        name = "rol",
+        nullable = false,
+        columnDefinition = "varchar(20) default 'OPERADOR'"
+    )
+    private Rol rol = Rol.OPERADOR;
+
+    // ========================================
+    // CONTROL DE VERSIONES
+    // ========================================
+
+    @Version
+    @Column(
+        name = "version_cuenta",
+        nullable = false,
+        columnDefinition = "bigint default 0"
+    )
+    private long versionCuenta;
+
+    // ========================================
+    // ESTADO DE LA CUENTA
+    // ========================================
+
+    @Column(columnDefinition = "tinyint default 0")
+    private boolean accountNonExpired = true;
+
+    @Column(columnDefinition = "tinyint default 0")
+    private boolean accountNonLocked = true;
+
+    @Column(columnDefinition = "tinyint default 0")
+    private boolean credentialsNonExpired = true;
+
+    @Column(columnDefinition = "tinyint default 0")
+    private boolean enabled;
+
+    // ========================================
+    // CONSTANTES DE VALIDACIÓN
+    // ========================================
+
+    public static final String VALIDATION_OK =
+            "OK";
+
+    public static final String VALIDATION_ACCOUNT_EXPIRED =
+            "ACCOUNT_EXPIRED";
+
+    public static final String VALIDATION_CREDENTIALS_EXPIRED =
+            "CREDENTIALS_EXPIRED";
+
+    public static final String VALIDATION_LOCKED =
+            "LOCKED";
+
+    public static final String VALIDATION_DISABLED =
+            "DISABLED";
+
+    // ========================================
+    // VALIDAR CUENTA
+    // ========================================
+
+    public String validate() {
+
+        if (!accountNonExpired) {
+            return VALIDATION_ACCOUNT_EXPIRED;
+        }
+
+        if (!credentialsNonExpired) {
+            return VALIDATION_CREDENTIALS_EXPIRED;
+        }
+
+        if (!accountNonLocked) {
+            return VALIDATION_LOCKED;
+        }
+
+        if (!enabled) {
+            return VALIDATION_DISABLED;
+        }
+
+        return VALIDATION_OK;
+
+    }
+
+    // ========================================
+    // PERMISOS DE SPRING SECURITY
+    // ========================================
+
+    @Transient
+    @Override
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+
+        return List.of(
+
+            new SimpleGrantedAuthority(
+                "ROLE_" + rol.name()
+            )
+
+        );
+
+    }
 
 }

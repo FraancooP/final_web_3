@@ -74,7 +74,7 @@ public class JsonUtilsCli1 {
     /**
      * Obtiene o crea un Cliente desde el nodo JSON
      */
-    public static Cliente getCliente(JsonNode node, IClienteCli1Business clienteCli1Business) 
+    public static Cliente getCliente(JsonNode node, IClienteCli1Business clienteCli1Business)
             throws BusinessException, NotFoundException {
         JsonNode clienteNode = getJsonNode(node, CLIENTE_NODE_ATTRIBUTES);
         if (clienteNode != null) {
@@ -86,7 +86,10 @@ public class JsonUtilsCli1 {
                 ClienteCli1 clienteCli1 = new ClienteCli1();
                 clienteCli1.setIdCli1(idCli1);
                 clienteCli1.setRazonSocial(razonSocial);
-                clienteCli1.setContacto(contacto.isEmpty() ? "sin-contacto" : contacto);
+                clienteCli1.setContacto(
+                        contacto.isBlank()
+                                ? "sin-contacto-" + idCli1
+                                : contacto.trim());
                 clienteCli1.setCodigoExterno("CLI1-" + idCli1);
 
                 return clienteCli1Business.loadOrCreate(clienteCli1);
@@ -98,7 +101,7 @@ public class JsonUtilsCli1 {
     /**
      * Obtiene o crea un Chofer desde el nodo JSON
      */
-    public static Chofer getChofer(JsonNode node, IChoferCli1Business choferCli1Business) 
+    public static Chofer getChofer(JsonNode node, IChoferCli1Business choferCli1Business)
             throws BusinessException, NotFoundException {
         JsonNode choferNode = getJsonNode(node, CHOFER_NODE_ATTRIBUTES);
         if (choferNode != null) {
@@ -124,7 +127,7 @@ public class JsonUtilsCli1 {
     /**
      * Obtiene o crea un Camion desde el nodo JSON
      */
-    public static Camion getCamion(JsonNode node, ICamionCli1Business camionCli1Business) 
+    public static Camion getCamion(JsonNode node, ICamionCli1Business camionCli1Business)
             throws BusinessException, NotFoundException {
         JsonNode camionNode = getJsonNode(node, CAMION_NODE_ATTRIBUTES);
         if (camionNode != null) {
@@ -148,7 +151,7 @@ public class JsonUtilsCli1 {
     /**
      * Obtiene un Producto desde el nodo JSON
      */
-    public static Producto getProducto(JsonNode node, IProductoCli1Business productoCli1Business) 
+    public static Producto getProducto(JsonNode node, IProductoCli1Business productoCli1Business)
             throws BusinessException, NotFoundException {
         JsonNode productoNode = getJsonNode(node, PRODUCTO_NODE_ATTRIBUTES);
         if (productoNode != null) {
@@ -172,7 +175,7 @@ public class JsonUtilsCli1 {
     /**
      * Obtiene o crea una Cisterna desde el nodo JSON
      */
-    public static Cisterna getCisterna(JsonNode node, ICisternaCli1Business cisternaCli1Business) 
+    public static Cisterna getCisterna(JsonNode node, ICisternaCli1Business cisternaCli1Business)
             throws BusinessException, NotFoundException {
         JsonNode cisternaNode = getJsonNode(node, CISTERNA_NODE_ATTRIBUTES);
         if (cisternaNode != null) {
